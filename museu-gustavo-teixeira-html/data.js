@@ -17,19 +17,7 @@ function slugify(text = "") {
 }
 
 const SEED = {
-  exposicoes: [
-    {
-      id: "seed-percorrer-sao-pedro",
-      slug: "percorrer-sao-pedro",
-      title: "Percorrer São Pedro",
-      description: "<p>Exposição de longa duração que convida o visitante a descobrir São Pedro em sete núcleos temáticos — da chegada dos tropeiros e do Pouso do Picadão à literatura e à educação.</p><p>Uma viagem pela memória da cidade dentro do prédio histórico do antigo Grupo Escolar Gustavo Teixeira.</p>",
-      image_url: "images/museu-fachada.webp",
-      duration_text: "Exposição de longa duração",
-      starts_at: "2025-01-01",
-      ends_at: "2027-12-31",
-      created_at: "2026-12-14T00:00:00.000Z"
-    }
-  ],
+  exposicoes: [],
   "atividades-culturais": [],
   oficinas: [],
   noticias: []
