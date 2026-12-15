@@ -101,8 +101,8 @@ const HISTORIA_MUSEU_PADRAO = {
 };
 
 const HISTORIAS = {
-  museu: { slug: "historia-do-museu", page: "historia-do-museu.html", label: "História do Museu", padrao: HISTORIA_MUSEU_PADRAO },
-  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "História do Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO }
+  museu: { slug: "historia-do-museu", page: "historia-do-museu.html", label: "O Museu", padrao: HISTORIA_MUSEU_PADRAO },
+  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "O Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO }
 };
 
 // Mescla um registro editado (tipo "noticias", slug fixo) sobre o padrão.

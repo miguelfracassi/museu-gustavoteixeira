@@ -819,3 +819,86 @@ body.menu-open { overflow: hidden; }
 
 .request-details { display: grid; gap: 3px; margin-top: 8px; }
 .request-details span { color: var(--muted); }
+
+/* Barra de navegação visível (desktop) */
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  margin-left: auto;
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.main-nav > a { padding: 8px 0; color: #222; transition: color .2s ease; }
+.main-nav > a:hover, .main-nav > a:focus-visible { color: var(--red); }
+.nav-stories { position: relative; }
+.nav-stories-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #222;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  transition: color .2s ease;
+}
+.nav-stories-button:hover, .nav-stories-button:focus-visible { color: var(--red); }
+.nav-stories-arrow { transition: transform .25s ease; }
+.nav-stories:hover .nav-stories-arrow,
+.nav-stories.open .nav-stories-arrow,
+.nav-stories:focus-within .nav-stories-arrow { transform: rotate(180deg); }
+.nav-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 6px);
+  min-width: 220px;
+  padding: 8px 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.14);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s ease, transform .2s ease, visibility .2s;
+  z-index: 60;
+}
+.nav-dropdown::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+.nav-stories:hover .nav-dropdown,
+.nav-stories.open .nav-dropdown,
+.nav-stories:focus-within .nav-dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.nav-dropdown a {
+  display: block;
+  padding: 10px 18px;
+  color: #222;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  text-transform: none;
+  transition: background .15s ease, color .15s ease;
+}
+.nav-dropdown a:hover, .nav-dropdown a:focus-visible { background: #fafafa; color: var(--red); }
+@media (min-width: 1021px) {
+  .hamburger { display: none; }
+}
+@media (max-width: 1020px) {
+  .main-nav { display: none; }
+}

@@ -129,6 +129,21 @@ function chrome(content) {
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="index.html" aria-label="Museu Municipal Gustavo Teixeira"><img src="images/logo-preta-transparente.png" alt="Museu Gustavo Teixeira" /></a>
+        <nav class="main-nav" aria-label="Navegação principal">
+          <div class="nav-stories" id="navStories">
+            <button type="button" class="nav-stories-button" id="navStoriesButton" aria-haspopup="true" aria-expanded="false">
+              Histórias
+              <svg class="nav-stories-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-dropdown">
+              <a href="historia-do-museu.html">O Museu</a>
+              <a href="historia-gustavo-teixeira.html">O Gustavo Teixeira</a>
+            </div>
+          </div>
+          <a href="agendar.html">Agendar Visita com Grupo</a>
+          <a href="contato.html">Contato</a>
+          <a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        </nav>
         <button class="hamburger" type="button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
@@ -157,8 +172,8 @@ function chrome(content) {
             <svg class="menu-stories-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="menu-submenu">
-            <a href="historia-do-museu.html">História do Museu</a>
-            <a href="historia-gustavo-teixeira.html">História do Gustavo Teixeira</a>
+            <a href="historia-do-museu.html">O Museu</a>
+            <a href="historia-gustavo-teixeira.html">O Gustavo Teixeira</a>
           </div>
         </div>
         <a href="agendar.html">Agendar Visita com Grupo</a>
@@ -203,8 +218,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.5.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 17:36</span>
+          <span>Versão: 1.6.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 18:55</span>
         </p>
       </div>
     </footer>`;
@@ -229,6 +244,24 @@ function chrome(content) {
   storiesButton?.addEventListener("click", () => {
     const expanded = stories?.classList.toggle("expanded");
     storiesButton.setAttribute("aria-expanded", String(Boolean(expanded)));
+  });
+  const navStories = document.getElementById("navStories");
+  const navStoriesButton = document.getElementById("navStoriesButton");
+  navStoriesButton?.addEventListener("click", () => {
+    const expanded = navStories?.classList.toggle("open");
+    navStoriesButton.setAttribute("aria-expanded", String(Boolean(expanded)));
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".nav-stories")) {
+      navStories?.classList.remove("open");
+      navStoriesButton?.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      navStories?.classList.remove("open");
+      navStoriesButton?.setAttribute("aria-expanded", "false");
+    }
   });
   window.setInterval(() => {
     const current = museumStatus();
@@ -750,12 +783,12 @@ async function renderPainel() {
             </div>
             <div class="panel-item">
               <div>
-                <strong>História do Museu e patrono</strong>
-                <span>História do Museu e História do Gustavo Teixeira</span>
+                <strong>Histórias</strong>
+                <span>O Museu e O Gustavo Teixeira</span>
               </div>
               <div class="panel-actions">
-                <a href="editar-historia.html?historia=museu">Museu</a>
-                <a href="editar-historia.html?historia=gustavo">Patrono</a>
+                <a href="editar-historia.html?historia=museu">O Museu</a>
+                <a href="editar-historia.html?historia=gustavo">O Gustavo Teixeira</a>
               </div>
             </div>
           </div>
@@ -1045,7 +1078,7 @@ function renderEditarConteudos() {
         <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
         <span class="eyebrow">Área do funcionário · Conteúdos do site</span>
         <h1>Editar conteúdos do site</h1>
-        <p class="page-intro">Altere os textos fixos das seções e páginas. Ao salvar, o site público é atualizado. A História do Museu e a do patrono Gustavo Teixeira são editadas na seção Histórias do painel.</p>
+        <p class="page-intro">Altere os textos fixos das seções e páginas. Ao salvar, o site público é atualizado. O Museu e O Gustavo Teixeira são editados na seção Histórias do painel.</p>
         <form class="admin-form" id="conteudosForm">
           ${CONTEUDOS_CAMPOS.map(([secao, campos]) => `
             <h2 class="conteudos-secao">${escapeHtml(secao)}</h2>
