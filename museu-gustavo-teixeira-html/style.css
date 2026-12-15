@@ -23,7 +23,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: "Bodoni Moda", Georgia, serif;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.7;
 }
 a { color: inherit; text-decoration: none; }
@@ -78,7 +78,7 @@ h1, h2, h3 { font-family: "Bodoni Moda", Georgia, serif; font-weight: 700; color
   gap: 10px 26px;
 }
 .hero-bar h1 { margin: 0; font-size: 34px; font-weight: 700; }
-.hero-bar p { margin: 0; color: var(--muted); }
+.hero-bar p { margin: 0; color: var(--muted); font-size: 22px; }
 .hero-info { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-left: auto; color: #555; font-size: 14px; }
 .hero-info span { display: inline-flex; align-items: center; gap: 6px; }
 .hero-info svg { color: var(--red); }
@@ -695,7 +695,7 @@ body.menu-open { overflow: hidden; }
   .hero-photo { height: 300px; min-height: 0; }
   .hero-bar { width: calc(100% - 24px); padding: 16px 0 2px; gap: 8px; }
   .hero-bar h1 { font-size: 22px; line-height: 1.2; }
-  .hero-bar p { font-size: 14.5px; }
+  .hero-bar p { font-size: 18px; }
   .hero-info { margin-left: 0; gap: 6px 14px; font-size: 13.5px; }
 
   .section { width: calc(100% - 24px); padding: 30px 0 4px; }
