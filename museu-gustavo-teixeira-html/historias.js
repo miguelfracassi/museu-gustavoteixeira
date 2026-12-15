@@ -1,7 +1,7 @@
 
 function historiaParagraphHtml(text = "") {
-  return escapeHtml(text)
-    .replace(/&lt;(\/?)(em|strong|i|b)&gt;/gi, "<$1$2>");
+  return sanitizeHtml(escapeHtml(text)
+    .replace(/&lt;(\/?)(em|strong|i|b)&gt;/gi, "<$1$2>"));
 }
 
 function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highlight, timeline }) {

@@ -902,3 +902,7 @@ body.menu-open { overflow: hidden; }
 @media (max-width: 1020px) {
   .main-nav { display: none; }
 }
+
+.rich-text a { color: var(--red); text-decoration: underline; overflow-wrap: anywhere; }
+.conteudo-botao { display: inline-block; max-width: 100%; margin: 8px 6px 8px 0; padding: 12px 22px; border: 2px solid var(--red); border-radius: 6px; background: var(--red); color: #fff !important; font-family: "Roboto", Arial, sans-serif; font-weight: 700; text-decoration: none !important; text-align: center; overflow-wrap: anywhere; transition: filter .2s ease, transform .2s ease; }
+.conteudo-botao:hover { filter: brightness(.9); transform: translateY(-1px); }

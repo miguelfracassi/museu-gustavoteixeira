@@ -218,8 +218,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.6.3 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 19:03</span>
+          <span>Versão: 1.7.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 19:05</span>
         </p>
       </div>
     </footer>`;
@@ -520,6 +520,7 @@ function renderForm(type) {
               <button type="button" data-command="insertUnorderedList">• Lista</button>
               <button type="button" data-command="insertOrderedList">1. Lista</button>
               <button type="button" id="linkButton">Link</button>
+              <button type="button" id="contentButton">Botão</button>
             </div>
             <div class="editor-area" id="description" contenteditable="true" data-placeholder="Escreva a descrição aqui…"></div>
           </div>
@@ -561,9 +562,35 @@ function renderForm(type) {
   document.querySelectorAll("[data-size]").forEach((button) => {
     button.onclick = () => { document.execCommand("fontSize", false, button.dataset.size); editor.focus(); };
   });
+  const normalizeUrl = (raw) => {
+    let url = String(raw || "").trim();
+    if (!url) return "";
+    if (/^(mailto:|tel:)/i.test(url)) return url;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url.replace(/^www\./i, "www.")}`;
+    return url;
+  };
   document.getElementById("linkButton").onclick = () => {
-    const url = window.prompt("Cole o link:");
-    if (url) document.execCommand("createLink", false, url);
+    const selected = String(window.getSelection() || "").trim();
+    const url = normalizeUrl(window.prompt("Cole o link:"));
+    if (!url) { editor.focus(); return; }
+    if (selected) document.execCommand("createLink", false, url);
+    else {
+      const title = window.prompt("Texto do link:", url) || url;
+      document.execCommand("insertHTML", false, `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>&nbsp;`);
+    }
+    editor.focus();
+  };
+  document.getElementById("contentButton").onclick = () => {
+    const selected = String(window.getSelection() || "").trim();
+    const title = window.prompt("Título do botão:", selected || "Saiba mais");
+    if (!title) { editor.focus(); return; }
+    const url = normalizeUrl(window.prompt("Link do botão:"));
+    if (!url) { editor.focus(); return; }
+    const choice = String(window.prompt("Cor do botão: vermelho, preto, branco ou código hex (ex.: #049ad4)", "vermelho") || "vermelho").trim().toLowerCase();
+    const colors = { vermelho: ["#d90416", "#ffffff", "#d90416"], preto: ["#222222", "#ffffff", "#222222"], branco: ["#ffffff", "#d90416", "#d90416"] };
+    const hex = choice.match(/^#[0-9a-f]{3,8}$/i) ? choice : null;
+    const [bg, fg, bd] = hex ? [hex, "#ffffff", hex] : (colors[choice] || colors.vermelho);
+    document.execCommand("insertHTML", false, `<a class="conteudo-botao" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="background:${bg};color:${fg};border-color:${bd}">${escapeHtml(title)}</a>&nbsp;`);
     editor.focus();
   };
 

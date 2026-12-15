@@ -210,26 +210,64 @@ function sanitizeHtml(html = "") {
   const template = document.createElement("template");
   template.innerHTML = html;
   const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "H2", "H3", "UL", "OL", "LI", "A", "BLOCKQUOTE", "SPAN"]);
+  const safeHref = (v) => /^(https?:\/\/|mailto:|tel:)/i.test(String(v || "").trim());
   const walk = (node) => {
     [...node.childNodes].forEach((child) => {
       if (child.nodeType === Node.ELEMENT_NODE) {
-        if (!allowed.has(child.tagName)) {
-          child.replaceWith(...child.childNodes);
-          return;
-        }
+        if (!allowed.has(child.tagName)) { child.replaceWith(...child.childNodes); return; }
         [...child.attributes].forEach((attr) => {
-          const keep = child.tagName === "A" && attr.name === "href" && /^https?:\/\//i.test(attr.value);
-          const keepStyle = attr.name === "style" && /font-size\s*:\s*(small|medium|large|x-large|\d+px)/i.test(attr.value);
-          if (!keep && !keepStyle) child.removeAttribute(attr.name);
+          let keep = false;
+          if (child.tagName === "A" && attr.name === "href" && safeHref(attr.value)) keep = true;
+          if (child.tagName === "A" && attr.name === "class" && attr.value.split(/\s+/).includes("conteudo-botao")) { child.setAttribute("class", "conteudo-botao"); keep = true; }
+          if (attr.name === "style") {
+            const parts = [];
+            const fs = attr.value.match(/font-size\s*:\s*(small|medium|large|x-large|\d+px)/i);
+            if (fs) parts.push(`font-size:${fs[1]}`);
+            if (child.tagName === "A" && child.classList.contains("conteudo-botao")) {
+              const bg = attr.value.match(/background(?:-color)?\s*:\s*(#[0-9a-f]{3,8})/i);
+              const fg = attr.value.match(/(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3,8})/i);
+              const bd = attr.value.match(/border-color\s*:\s*(#[0-9a-f]{3,8})/i);
+              if (bg) parts.push(`background:${bg[1]}`);
+              if (fg) parts.push(`color:${fg[1]}`);
+              if (bd) parts.push(`border-color:${bd[1]}`);
+            }
+            if (parts.length) { child.setAttribute("style", parts.join(";")); keep = true; }
+          }
+          if (!keep) child.removeAttribute(attr.name);
         });
         if (child.tagName === "A") {
-          child.setAttribute("target", "_blank");
-          child.setAttribute("rel", "noreferrer");
+          if (!safeHref(child.getAttribute("href"))) child.removeAttribute("href");
+          else { child.setAttribute("target", "_blank"); child.setAttribute("rel", "noopener noreferrer"); }
         }
         walk(child);
       }
     });
   };
   walk(template.content);
+  // Autolink URLs in text nodes outside existing links
+  const urlRe = /((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
+  const linkify = (node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE && urlRe.test(child.nodeValue)) {
+        urlRe.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let last = 0; let m;
+        while ((m = urlRe.exec(child.nodeValue))) {
+          let url = m[1]; let trail = "";
+          while (/[.,;:!?]$/.test(url) || (url.endsWith(")") && !url.includes("("))) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+          frag.append(child.nodeValue.slice(last, m.index));
+          const a = document.createElement("a");
+          a.href = /^www\./i.test(url) ? `https://${url}` : url;
+          a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = url;
+          frag.append(a);
+          if (trail) frag.append(trail);
+          last = m.index + m[1].length;
+        }
+        frag.append(child.nodeValue.slice(last));
+        child.replaceWith(frag);
+      } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName !== "A") linkify(child);
+    });
+  };
+  linkify(template.content);
   return template.innerHTML;
 }
