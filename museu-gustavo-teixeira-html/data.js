@@ -158,33 +158,36 @@ function initialItems(type) {
 }
 
 async function fetchItems(type) {
-  let remote = [];
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
-    let sessionPassword = "";
-    try { sessionPassword = JSON.parse(window.sessionStorage.getItem("museu-funcionario") || "{}").password || ""; } catch {}
-    const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
-      cache: "no-store",
-      signal: controller.signal,
-      headers: sessionPassword && (type === "contatos" || type === "excursoes") ? { "x-admin-password": sessionPassword } : {}
-    });
-    clearTimeout(timer);
-    if (response.ok) {
-      const data = await response.json();
-      remote = Array.isArray(data.items) ? data.items : [];
+  let remote = null;
+  for (let attempt = 0; attempt < 2 && remote === null; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      let sessionPassword = "";
+      try { sessionPassword = JSON.parse(window.sessionStorage.getItem("museu-funcionario") || "{}").password || ""; } catch {}
+      const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
+        cache: "no-store",
+        signal: controller.signal,
+        headers: sessionPassword && (type === "contatos" || type === "excursoes") ? { "x-admin-password": sessionPassword } : {}
+      });
+      clearTimeout(timer);
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data.items)) remote = data.items;
+      }
+    } catch {
+      remote = null;
     }
-  } catch {
-    remote = [];
   }
-  const merged = new Map();
-  const deleted = deletedSlugs(type);
-  [...SEED[type], ...remote, ...localItems(type)].forEach((item) => {
-    if (item?.slug && !deleted.includes(item.slug)) merged.set(item.slug, item);
-  });
-  const items = [...merged.values()].sort((a, b) => new Date(b.created_at || b.starts_at || 0) - new Date(a.created_at || a.starts_at || 0));
-  try { window.localStorage.setItem(storageKey(type), JSON.stringify(items)); } catch {}
-  return items;
+  if (remote !== null) {
+    const items = [...remote].sort((a, b) => new Date(b.created_at || b.starts_at || 0) - new Date(a.created_at || a.starts_at || 0));
+    try {
+      window.localStorage.setItem(storageKey(type), JSON.stringify(items));
+      window.localStorage.removeItem(`museu-gt:deleted:${type}`);
+    } catch {}
+    return items;
+  }
+  return initialItems(type);
 }
 
 function formatDate(value) {
