@@ -1,0 +1,99 @@
+function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highlight, timeline }) {
+  chrome(`
+    <article class="story-shell">
+      <span class="eyebrow story-eyebrow">${eyebrow}</span>
+      <h1>${title}</h1>
+      <figure class="story-photo">
+        <img src="${image}" alt="${imageAlt}" />
+        ${caption ? `<figcaption>${caption}</figcaption>` : ""}
+      </figure>
+      <div class="story-text">
+        ${paragraphs.map((paragraph) => `<p>${paragraph}</p>`).join("")}
+        ${highlight ? `<p class="story-highlight"><strong>${highlight}</strong></p>` : ""}
+      </div>
+      ${timeline ? `
+        <section class="timeline-section">
+          <h2>Linha do Tempo</h2>
+          <div class="timeline">
+            ${timeline.map((item) => `
+              <div class="timeline-item">
+                <span class="timeline-dot"></span>
+                <span class="timeline-year">${item.year}</span>
+                <div class="timeline-card">
+                  <h3>${item.title}</h3>
+                  <p>${item.text}</p>
+                </div>
+              </div>`).join("")}
+          </div>
+        </section>` : ""}
+    </article>`);
+
+  const items = document.querySelectorAll(".timeline-item");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.25 });
+    items.forEach((item) => observer.observe(item));
+  } else {
+    items.forEach((item) => item.classList.add("visible"));
+  }
+}
+
+function renderHistoriaGustavo() {
+  storyPage({
+    eyebrow: "Histórias",
+    title: "História do Gustavo Teixeira",
+    image: "images/gustavo-teixeira-busto.webp",
+    imageAlt: "Busto de Gustavo Teixeira em São Pedro",
+    caption: "Busto de Gustavo Teixeira: “Nasceu, viveu e morreu em São Pedro”.",
+    paragraphs: [
+      "Gustavo Teixeira (1881–1937) foi um importante poeta brasileiro, nascido em São Pedro, no interior do estado de São Paulo. Reconhecido por sua contribuição à literatura nacional, tornou-se uma das figuras mais representativas da história cultural do município, levando o nome de sua cidade natal ao cenário literário brasileiro nas primeiras décadas do século XX.",
+      "Desde cedo, dedicou-se à escrita e à expressão poética, construindo uma trajetória marcada pela sensibilidade artística, pela valorização da cultura e pela observação dos sentimentos humanos. Sua produção literária apresenta influências de duas importantes correntes da literatura brasileira: o Parnasianismo e o Simbolismo, movimentos que contribuíram para a construção de uma linguagem poética marcada pela musicalidade, pelo cuidado com as palavras, pela riqueza das imagens e pela profundidade de seus temas.",
+      "Em seus poemas, Gustavo Teixeira explorou diferentes aspectos da experiência humana, abordando temas como a natureza, a religiosidade, a espiritualidade, a passagem do tempo e os sentimentos. Sua escrita revela uma atenção especial à beleza das pequenas coisas e à maneira como o ser humano se relaciona com o mundo ao seu redor. Entre suas principais obras estão <em>Ementário</em> e <em>Poemas Líricos</em>, títulos que integram sua contribuição ao patrimônio literário brasileiro.",
+      "Além de sua atuação como poeta, Gustavo Teixeira também desempenhou funções no magistério e na administração pública municipal, participando da vida social e cultural de sua época. Sua trajetória ultrapassou os limites da produção literária, demonstrando seu envolvimento com o desenvolvimento da sociedade em que viveu.",
+      "Em 1937, recebeu um importante reconhecimento por sua contribuição à literatura ao ser eleito para integrar a Academia Paulista de Letras. Entretanto, faleceu no mesmo ano, antes de realizar sua posse na instituição, deixando uma trajetória interrompida, mas uma contribuição que permanece registrada na história da literatura paulista e brasileira.",
+      "Sua memória continua profundamente ligada à identidade cultural de São Pedro. Em reconhecimento à sua importância histórica, intelectual e literária, Gustavo Teixeira tornou-se patrono do Museu Municipal Gustavo Teixeira, instituição que leva seu nome e tem como missão preservar, valorizar e divulgar o patrimônio histórico e cultural do município.",
+      "O museu representa, assim, uma homenagem permanente à sua trajetória e à sua contribuição para a cultura. Por meio da preservação de documentos, objetos, registros históricos e elementos relacionados à memória local, a instituição busca manter viva a história de São Pedro e aproximar as novas gerações de personalidades que ajudaram a construir sua identidade."
+    ],
+    highlight: "Mais do que dar nome a uma instituição, Gustavo Teixeira representa um legado cultural que atravessa gerações. Sua história permanece como parte da memória de São Pedro, reafirmando a importância da literatura, da educação e da preservação do patrimônio histórico para a construção da identidade de um povo."
+  });
+}
+
+function renderHistoriaMuseu() {
+  storyPage({
+    eyebrow: "Histórias",
+    title: "História do Museu",
+    image: "images/museu-predio.webp",
+    imageAlt: "Prédio do Museu Municipal Gustavo Teixeira",
+    caption: "O prédio do antigo Grupo Escolar, atual sede do Museu Municipal Gustavo Teixeira.",
+    paragraphs: [
+      "O Museu Municipal Gustavo Teixeira, localizado no município de São Pedro, no interior do estado de São Paulo, representa um importante espaço de preservação da memória, da identidade e do patrimônio histórico e cultural são-pedrense. Sua trajetória está diretamente ligada ao compromisso de conservar os registros da formação do município, valorizar personalidades que contribuíram para sua história e proporcionar à população o contato com diferentes aspectos de seu passado.",
+      "Inaugurado em 2 de setembro de 1972, o museu recebeu o nome de Gustavo Teixeira, poeta nascido em São Pedro, em 1881, cuja produção literária alcançou reconhecimento no cenário cultural brasileiro. A escolha de seu nome representa uma homenagem à contribuição do escritor para a cultura e a literatura, além de estabelecer uma ligação permanente entre a instituição e uma das figuras mais importantes da história são-pedrense.",
+      "Em seus primeiros anos de funcionamento, o museu ocupava um espaço próximo à Biblioteca Municipal. Desde sua criação, sua finalidade esteve relacionada à preservação de documentos, fotografias, objetos e outros elementos capazes de registrar acontecimentos, transformações e costumes que marcaram a trajetória de São Pedro. A instituição também passou a desempenhar um papel importante na valorização da história local, reunindo referências que ajudam a compreender como o município se desenvolveu ao longo das décadas.",
+      "Com o passar dos anos, tornou-se necessária a busca por um espaço que oferecesse melhores condições para receber o acervo e proporcionar uma experiência mais adequada aos visitantes. Nesse contexto, em 2008, o Museu Municipal Gustavo Teixeira passou a funcionar no edifício do antigo Grupo Escolar de São Pedro, localizado na região central do município, na Rua Joaquim Teixeira de Toledo.",
+      "A mudança representou um momento significativo para a história da instituição, pois o novo endereço também possui grande importância para a memória coletiva da população. O edifício, inaugurado em 3 de agosto de 1913, foi originalmente construído para abrigar atividades educacionais e, durante décadas, recebeu estudantes, professores e profissionais que fizeram parte da história da educação municipal. Suas salas e corredores testemunharam diferentes gerações, acompanhando transformações sociais, culturais e educacionais que marcaram o desenvolvimento de São Pedro.",
+      "O antigo Grupo Escolar constitui, portanto, um patrimônio que ultrapassa sua importância arquitetônica. Sua história está relacionada às experiências de inúmeras famílias são-pedrenses, que encontraram naquele espaço um lugar de aprendizado, convivência e formação. A preservação do edifício representa também o reconhecimento da importância da educação na construção da identidade do município.",
+      "Em 2010, o prédio recebeu o tombamento pelo Conselho de Defesa do Patrimônio Histórico, Arqueológico, Artístico e Turístico do Estado de São Paulo (CONDEPHAAT), reconhecimento que reforçou sua relevância histórica, arquitetônica e cultural. A proteção patrimonial contribuiu para valorizar a construção e destacar a necessidade de conservar suas características e sua ligação com a memória da cidade.",
+      "Ao longo de sua trajetória, o Museu Municipal Gustavo Teixeira passou por diferentes momentos de transformação, adequação e melhorias. Essas iniciativas tiveram como objetivo proporcionar melhores condições de conservação do acervo, organização dos espaços e atendimento ao público, mantendo a instituição como uma referência cultural para o município.",
+      "Mais do que um local destinado à exposição de objetos antigos, o museu constitui um espaço de conhecimento, pesquisa e valorização da história. Seu acervo reúne referências de diferentes períodos da trajetória de São Pedro, permitindo que os visitantes conheçam aspectos relacionados à formação urbana, às atividades econômicas, à educação, à cultura, às manifestações sociais e aos costumes que caracterizaram a vida da população.",
+      "Cada fotografia, documento, peça ou registro preservado representa uma parte dessa história. São elementos que ajudam a reconstruir acontecimentos, reconhecer personagens e compreender as mudanças que transformaram o município ao longo do tempo. A preservação desses materiais é fundamental para que informações importantes não se percam e continuem disponíveis para consulta, estudo e conhecimento das próximas gerações.",
+      "Nesse sentido, o museu também desempenha uma importante função educativa. Ao receber estudantes, pesquisadores, moradores e visitantes, a instituição aproxima diferentes gerações da história local, incentivando a curiosidade, a pesquisa e o reconhecimento do patrimônio cultural. O contato com os registros históricos permite compreender que a identidade de uma cidade é construída pelas experiências, pelo trabalho e pelas contribuições das pessoas que fizeram e continuam fazendo parte de sua trajetória.",
+      "A homenagem a Gustavo Teixeira permanece como um dos elementos centrais da identidade da instituição. Nascido em São Pedro, o poeta deixou uma contribuição significativa para a literatura brasileira, com uma produção marcada por características do Parnasianismo e do Simbolismo. Sua relação com o município reforça a importância de preservar não apenas os registros materiais, mas também a memória intelectual, artística e cultural de seus habitantes.",
+      "Atualmente, o Museu Municipal Gustavo Teixeira permanece como um importante símbolo da valorização da memória são-pedrense. Instalado em um edifício que também carrega sua própria história, o espaço reúne diferentes capítulos do passado municipal em um ambiente dedicado à preservação e à divulgação do patrimônio histórico e cultural.",
+      "Preservar a história de São Pedro significa reconhecer a importância de cada geração, de cada transformação e de cada pessoa que contribuiu para a construção do município. É compreender que o passado não está distante da realidade presente, mas permanece nas construções, nos documentos, nas fotografias, nas tradições e nas lembranças que formam a identidade de uma comunidade.",
+      "Assim, o Museu Municipal Gustavo Teixeira mantém viva essa ligação entre passado, presente e futuro. Sua existência representa o compromisso de proteger a memória coletiva, valorizar o patrimônio histórico e transmitir às novas gerações o conhecimento sobre as origens e a evolução de São Pedro."
+    ],
+    timeline: [
+      { year: "1913", title: "Inauguração do Grupo Escolar", text: "O edifício que atualmente abriga o museu é inaugurado como Grupo Escolar de São Pedro." },
+      { year: "1972", title: "Fundação do Museu", text: "Inauguração do Museu Gustavo Teixeira, inicialmente dedicado à memória do poeta." },
+      { year: "2008", title: "Novo endereço", text: "O museu passa a funcionar no antigo prédio do Grupo Escolar." },
+      { year: "2010", title: "Tombamento histórico", text: "O edifício recebe proteção oficial do patrimônio histórico estadual." },
+      { year: "2023", title: "Reabertura após Reforma", text: "O espaço passa por modernização, com melhorias de acessibilidade e novas estruturas expositivas." }
+    ]
+  });
+}

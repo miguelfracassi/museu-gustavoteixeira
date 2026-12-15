@@ -1,0 +1,120 @@
+const TABLES = {
+  exposicoes: "exposicoes",
+  "atividades-culturais": "atividades_culturais",
+  oficinas: "oficinas",
+  noticias: "noticias",
+  excursoes: "excursoes_agendadas",
+  contatos: "contatos"
+};
+
+function supabaseConfig() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  return { url, serviceKey, anonKey, configured: Boolean(url && serviceKey) };
+}
+
+async function uploadDataUrl(dataUrl, folder) {
+  const { url, serviceKey } = supabaseConfig();
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || "museum-media";
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || "");
+  if (!match) return dataUrl || "";
+  const extension = match[1].split("/")[1].replace("jpeg", "jpg");
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+  const result = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${serviceKey}`,
+      apikey: serviceKey,
+      "Content-Type": match[1],
+      "x-upsert": "false"
+    },
+    body: Buffer.from(match[2], "base64")
+  });
+  if (!result.ok) throw new Error("Não foi possível enviar a imagem para o Supabase Storage.");
+  return `${url}/storage/v1/object/public/${bucket}/${path}`;
+}
+
+export default async function handler(request, response) {
+  const type = request.query.type;
+  const table = TABLES[type];
+  if (!table) return response.status(404).json({ error: "Tipo inválido." });
+  const { url, serviceKey, anonKey, configured } = supabaseConfig();
+
+  if (request.method === "GET") {
+    // Mensagens de contato têm dados pessoais: só o funcionário logado lê.
+    if (type === "contatos" && request.headers["x-admin-password"] !== process.env.ADMIN_PASSWORD) {
+      return response.status(401).json({ error: "Acesso restrito ao funcionário.", items: [] });
+    }
+    if (!configured) return response.status(200).json({ items: [], configured: false });
+    const result = await fetch(`${url}/rest/v1/${table}?select=*&order=created_at.desc`, {
+      headers: { Authorization: `Bearer ${serviceKey}`, apikey: anonKey || serviceKey }
+    });
+    if (!result.ok) return response.status(200).json({ items: [], configured: true });
+    return response.status(200).json({ items: await result.json(), configured: true });
+  }
+
+  if (request.method === "DELETE") {
+    const { password } = request.body || {};
+    if (!process.env.ADMIN_PASSWORD || password !== process.env.ADMIN_PASSWORD) {
+      return response.status(401).json({ error: "Senha incorreta ou ADMIN_PASSWORD não configurada." });
+    }
+    if (!configured) return response.status(200).json({ ok: true, localOnly: true });
+    const slug = request.query.slug;
+    const result = await fetch(`${url}/rest/v1/${table}?slug=eq.${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey }
+    });
+    if (!result.ok) return response.status(500).json({ error: "Erro ao excluir no Supabase." });
+    return response.status(200).json({ ok: true });
+  }
+
+  if (request.method !== "POST") return response.status(405).json({ error: "Método não permitido." });
+
+  const { password, item } = request.body || {};
+  // Agendamento de grupo e contato são formulários públicos: qualquer visitante envia,
+  // mas sem senha de funcionário só dá para criar um registro novo, nunca editar outro.
+  const publicForm = type === "excursoes" || type === "contatos";
+  const isAdmin = Boolean(process.env.ADMIN_PASSWORD) && password === process.env.ADMIN_PASSWORD;
+  if (!publicForm && !isAdmin) {
+    return response.status(401).json({ error: "Senha incorreta ou ADMIN_PASSWORD não configurada." });
+  }
+  if (!configured) {
+    return response.status(501).json({ error: "Supabase não configurado.", code: "SUPABASE_NOT_CONFIGURED" });
+  }
+
+  try {
+    const imageUrl = await uploadDataUrl(item.image_url, type);
+    const photos = [];
+    for (const photo of item.photos || []) {
+      photos.push(photo === item.image_url ? imageUrl : await uploadDataUrl(photo, type));
+    }
+    const payload = {
+      slug: item.slug,
+      title: item.title,
+      description: item.description || "",
+      image_url: imageUrl,
+      photos,
+      duration_text: item.duration_text || "",
+      starts_at: item.starts_at || null,
+      ends_at: item.ends_at || null,
+      author: item.author || ""
+    };
+    const merge = isAdmin;
+    const result = await fetch(`${url}/rest/v1/${table}${merge ? "?on_conflict=slug" : ""}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        "Content-Type": "application/json",
+        Prefer: merge ? "resolution=merge-duplicates,return=representation" : "return=representation"
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await result.json().catch(() => []);
+    if (!result.ok) return response.status(500).json({ error: data.message || "Erro ao salvar no Supabase." });
+    return response.status(200).json({ item: Array.isArray(data) ? data[0] : data });
+  } catch (error) {
+    return response.status(500).json({ error: error.message || "Erro ao salvar." });
+  }
+}

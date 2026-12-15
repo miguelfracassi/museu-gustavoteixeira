@@ -1,0 +1,686 @@
+const app = document.getElementById("app");
+const page = document.body.dataset.page || "home";
+const params = new URLSearchParams(window.location.search);
+
+const ICONS = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  pin: '<path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  ticket: '<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+};
+
+function icon(name, size = 20) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.arrow}</svg>`;
+}
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+
+function saoPauloNow() {
+  return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+}
+
+function scheduleFor(day) {
+  if (day === 1) return null;
+  if (day >= 2 && day <= 5) return { open: 9, close: 17 };
+  return { open: 9, close: 13 };
+}
+
+function durationText(ms) {
+  const totalMinutes = Math.max(1, Math.round(ms / 60000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    const rest = hours % 24;
+    return `${days} dia${days > 1 ? "s" : ""}${rest ? ` e ${rest}h` : ""}`;
+  }
+  if (hours > 0) return `${hours}h${minutes ? ` ${minutes}min` : ""}`;
+  return `${minutes} min`;
+}
+
+function museumStatus(now = saoPauloNow()) {
+  const at = (base, hour) => { const date = new Date(base); date.setHours(hour, 0, 0, 0); return date; };
+  const today = scheduleFor(now.getDay());
+  if (today && now >= at(now, today.open) && now < at(now, today.close)) {
+    return { open: true, label: "Aberto Agora", detail: `Fecha em ${durationText(at(now, today.close) - now)}` };
+  }
+  for (let offset = 0; offset < 8; offset += 1) {
+    const candidate = new Date(now);
+    candidate.setDate(now.getDate() + offset);
+    const schedule = scheduleFor(candidate.getDay());
+    if (!schedule) continue;
+    const opening = at(candidate, schedule.open);
+    if (opening > now) return { open: false, label: "Fechado Agora", detail: `Abre em ${durationText(opening - now)}` };
+  }
+  return { open: false, label: "Fechado Agora", detail: "" };
+}
+
+function getSession() {
+  try {
+    return JSON.parse(window.sessionStorage.getItem("museu-funcionario") || "null");
+  } catch {
+    return null;
+  }
+}
+
+function requireAuth() {
+  const session = getSession();
+  if (!session?.email) {
+    const next = encodeURIComponent(window.location.pathname.split("/").pop() + window.location.search);
+    window.location.href = `bemvindo-funcionario.html?next=${next}`;
+    return null;
+  }
+  return session;
+}
+
+function chrome(content) {
+  const status = museumStatus();
+  app.innerHTML = `
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html" aria-label="Museu Municipal Gustavo Teixeira"><img src="images/logo-preta-transparente.png" alt="Museu Gustavo Teixeira" /></a>
+        <button class="hamburger" type="button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="status-wrap">
+          <button type="button" class="status-pill ${status.open ? "is-open" : "is-closed"}" id="statusPill" aria-haspopup="true" aria-expanded="false">
+            <span>${status.label}</span>
+            <svg class="status-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="status-dropdown" id="statusDropdown">
+            <strong>Horário de funcionamento</strong>
+            <span>Terça a sexta: 9h às 17h</span>
+            <span>Sábados, domingos e feriados: 9h às 13h</span>
+            <span>Segunda: fechado</span>
+            <span class="status-detail" id="statusDetail">${status.detail || ""}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="menu-overlay" id="menuOverlay" aria-hidden="true">
+      <button class="menu-close" type="button" id="menuClose" aria-label="Fechar menu">×</button>
+      <img class="menu-logo" src="images/logo-branca-transparente.png" alt="Museu Gustavo Teixeira" />
+      <nav class="menu-links" aria-label="Menu principal">
+        <div class="menu-stories" id="menuStories">
+          <button type="button" class="menu-stories-button" id="menuStoriesButton" aria-expanded="false">
+            Histórias
+            <svg class="menu-stories-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-submenu">
+            <a href="historia-do-museu.html">História do Museu</a>
+            <a href="historia-gustavo-teixeira.html">História do Gustavo Teixeira</a>
+          </div>
+        </div>
+        <a href="agendar.html">Agendar Visita com Grupo</a>
+        <a href="contato.html">Contato</a>
+        <a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer" class="menu-instagram"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> Instagram</a>
+      </nav>
+      <div class="menu-hours" id="menuHours">
+        <strong class="${status.open ? "is-open" : "is-closed"}">${status.label}</strong>
+        <span>Terça a sexta: 9h às 17h · Sábados, domingos e feriados: 9h às 13h</span>
+      </div>
+    </div>
+    <main>${content}</main>
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div>
+          <img class="footer-logo" src="images/logo-branca-transparente.png" alt="Museu Gustavo Teixeira" />
+          <p>Preservando a história de São Pedro e o legado do poeta Gustavo Teixeira.</p>
+        </div>
+        <div>
+          <h3>${icon("clock", 18)} Horário de funcionamento</h3>
+          <p>Terça a sexta, das 9h às 17h.</p>
+          <p>Fins de semana: sábados, domingos e feriados, das 9h às 13h.</p>
+          <p class="footer-status" id="footerStatus">${status.label}</p>
+        </div>
+        <div>
+          <h3>${icon("pin", 18)} Endereço</h3>
+          <p>Rua Joaquim Teixeira de Toledo, 524 – Centro<br />São Pedro/SP</p>
+          <a class="footer-link" href="https://www.google.com/maps/search/?api=1&query=Rua+Joaquim+Teixeira+de+Toledo%2C+524+-+Centro%2C+S%C3%A3o+Pedro%2FSP" target="_blank" rel="noreferrer">Abrir no mapa ${icon("arrow", 16)}</a>
+        </div>
+        <div>
+          <h3>Contato</h3>
+          <p>${icon("phone", 16)} (19) 3481-9205</p>
+          <p>${icon("mail", 16)} museugustavoteixeira@saopedro.sp.gov.br</p>
+          <p><a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer" class="footer-instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> @museugt</a></p>
+          <p>Entrada gratuita.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-credit">
+          Programado por
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
+          <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
+        </p>
+        <p class="footer-version">
+          <span>Versão: 1.1.2 - 14/12/2026</span>
+          <span>Última Atualização: 14/12/2026 22:22</span>
+        </p>
+      </div>
+    </footer>`;
+
+  const overlay = document.getElementById("menuOverlay");
+  const openMenu = () => { overlay?.classList.add("open"); overlay?.setAttribute("aria-hidden", "false"); document.body.classList.add("menu-open"); };
+  const closeMenu = () => { overlay?.classList.remove("open"); overlay?.setAttribute("aria-hidden", "true"); document.body.classList.remove("menu-open"); };
+  const statusPill = document.getElementById("statusPill");
+  statusPill?.addEventListener("click", () => {
+    const wrap = statusPill.closest(".status-wrap");
+    const isOpen = wrap?.classList.toggle("open");
+    statusPill.setAttribute("aria-expanded", String(Boolean(isOpen)));
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".status-wrap")) document.querySelector(".status-wrap")?.classList.remove("open");
+  });
+  document.getElementById("menuButton")?.addEventListener("click", openMenu);
+  document.getElementById("menuClose")?.addEventListener("click", closeMenu);
+  overlay?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  const stories = document.getElementById("menuStories");
+  const storiesButton = document.getElementById("menuStoriesButton");
+  storiesButton?.addEventListener("click", () => {
+    const expanded = stories?.classList.toggle("expanded");
+    storiesButton.setAttribute("aria-expanded", String(Boolean(expanded)));
+  });
+  window.setInterval(() => {
+    const current = museumStatus();
+    const pill = document.getElementById("statusPill");
+    if (pill) {
+      pill.className = `status-pill ${current.open ? "is-open" : "is-closed"}`;
+      pill.querySelector("span").textContent = current.label;
+    }
+    const detail = document.getElementById("statusDetail");
+    if (detail) detail.textContent = current.detail || "";
+    const menuHours = document.getElementById("menuHours");
+    if (menuHours) {
+      const strong = menuHours.querySelector("strong");
+      strong.textContent = current.label;
+      strong.className = current.open ? "is-open" : "is-closed";
+    }
+    const footer = document.getElementById("footerStatus");
+    if (footer) footer.textContent = current.label;
+  }, 30000);
+}
+
+function cardImage(item, large = false) {
+  if (item.image_url) return `<img class="card-image${large ? " large" : ""}" src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" />`;
+  return `<div class="graphic-image${large ? " large" : ""}" aria-hidden="true"><div class="arches"><span></span><span></span><span></span></div><strong>${escapeHtml(item.title)}</strong><small>Museu Gustavo Teixeira</small></div>`;
+}
+
+function card(type, item) {
+  const href = `${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}`;
+  return `
+    <article class="content-card">
+      <a href="${href}" class="card-media">
+        ${cardImage(item)}
+        <span class="card-overlay">
+          <h3>${escapeHtml(item.title)}</h3>
+          <span class="card-date">${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
+          ${type === "noticias" && item.author ? `<span class="author-line">Publicado por: ${escapeHtml(item.author)}</span>` : ""}
+        </span>
+      </a>
+    </article>`;
+}
+
+function grid(type, items, limit) {
+  const list = limit ? items.slice(0, limit) : items;
+  if (!list.length) return '<p class="empty-state">Nada cadastrado por aqui ainda.</p>';
+  return `<div class="card-grid">${list.map((item) => card(type, item)).join("")}</div>`;
+}
+
+function sectionHeader(eyebrow, title, href) {
+  return `<div class="section-header"><div><span class="eyebrow">${eyebrow}</span><h2>${title}</h2></div>${href ? `<a class="more-button" href="${href}">Ver mais ${icon("arrow", 16)}</a>` : ""}</div>`;
+}
+
+async function renderHome(refreshed = false) {
+  const exposicoes = initialItems("exposicoes");
+  const atividades = initialItems("atividades-culturais");
+  const oficinas = initialItems("oficinas");
+  const noticias = initialItems("noticias");
+
+  chrome(`
+    <section class="hero">
+      <img class="hero-photo" src="images/museu-fachada.webp" alt="Fachada do Museu Municipal Gustavo Teixeira" />
+      <div class="hero-bar">
+        <div>
+          <h1>Museu Municipal Gustavo Teixeira</h1>
+          <p>Exposições, atividades culturais, oficinas e notícias em São Pedro/SP.</p>
+        </div>
+        <div class="hero-info">
+          <span>${icon("ticket", 16)} Entrada gratuita</span>
+          <span>${icon("clock", 16)} Terça a sexta, 9h às 17h</span>
+          <span>${icon("pin", 16)} Centro de São Pedro/SP</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      ${sectionHeader("Em cartaz", "Exposições", "exposicoes.html")}
+      <div id="exhibitionCarousel"></div>
+    </section>
+
+    <section class="section dark-band">
+      ${sectionHeader("Programação", "Atividades Culturais", "atividades-culturais.html")}
+      ${grid("atividades-culturais", atividades, 3)}
+      <div style="height:54px"></div>
+      ${sectionHeader("Aprenda no museu", "Oficinas", "oficinas.html")}
+      ${grid("oficinas", oficinas, 3)}
+    </section>
+
+    <section class="section">
+      ${sectionHeader("Fique por dentro", "Confira nossas Notícias", "noticias.html")}
+      ${grid("noticias", noticias, 3)}
+    </section>
+
+    <section class="section" id="sobre">
+      <div class="about-grid">
+        <img src="images/museu-fachada.webp" alt="Prédio histórico do Museu Gustavo Teixeira" />
+        <div class="about-copy">
+          <span class="eyebrow">Sobre o museu</span>
+          <h2>Um prédio que formou gerações</h2>
+          <p>Inaugurado em 1972, o Museu Municipal Gustavo Teixeira preserva a história de São Pedro e o legado do poeta Gustavo Teixeira (1881–1937), filho da cidade.</p>
+          <p>Desde 2008 funciona no prédio do antigo Grupo Escolar Gustavo Teixeira, construído a partir do projeto de José Van Humbeeck e inaugurado em 1913 como escola pública. Em 2010, o edifício foi tombado pelo Condephaat.</p>
+          <p>Sua exposição de longa duração, <strong>“Percorrer São Pedro”</strong>, convida o visitante a descobrir a cidade em sete núcleos temáticos.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="visitacao">
+      ${sectionHeader("Visitação", "Planeje sua visita")}
+      <div class="visit-card">
+        <div class="visit-item">${icon("clock", 26)}<h3>Horário</h3><p>Terça a sexta, das 9h às 17h.<br />Sábados, domingos e feriados, das 9h às 13h.</p></div>
+        <div class="visit-item">${icon("pin", 26)}<h3>Endereço</h3><p>Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP.</p></div>
+        <div class="visit-item">${icon("ticket", 26)}<h3>Entrada gratuita</h3><p>Visitas educativas com monitor podem ser agendadas pelo telefone (19) 3481-9205.</p></div>
+      </div>
+      <iframe class="map-frame" title="Mapa do Museu Municipal Gustavo Teixeira" loading="lazy" src="https://www.google.com/maps?q=Rua%20Joaquim%20Teixeira%20de%20Toledo%2C%20524%20-%20Centro%2C%20S%C3%A3o%20Pedro%2FSP&output=embed"></iframe>
+    </section>`);
+
+  startCarousel(exposicoes);
+  if (window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView();
+  if (!refreshed) {
+    const remote = await Promise.all([
+      fetchItems("exposicoes"), fetchItems("atividades-culturais"), fetchItems("oficinas"), fetchItems("noticias")
+    ]);
+    const before = [exposicoes, atividades, oficinas, noticias].map((list) => list.map((item) => item.slug).join(",")).join("|");
+    const after = remote.map((list) => list.map((item) => item.slug).join(",")).join("|");
+    if (before !== after) renderHome(true);
+  }
+}
+
+function startCarousel(items) {
+  const holder = document.getElementById("exhibitionCarousel");
+  if (!holder) return;
+  const visible = items.slice(0, 9);
+  if (!visible.length) { holder.innerHTML = '<p class="empty-state">Nenhuma exposição cadastrada ainda.</p>'; return; }
+  let index = 0;
+  const draw = () => {
+    const ordered = visible.map((_, offset) => visible[(index + offset) % visible.length]).slice(0, 3);
+    holder.innerHTML = `
+      <div class="carousel-track">${ordered.map((item) => card("exposicoes", item)).join("")}</div>
+      <div class="carousel-controls">
+        <button type="button" id="carouselPrev" aria-label="Exposição anterior">‹</button>
+        <div class="carousel-dots">${visible.map((item, dot) => `<button type="button" data-dot="${dot}" aria-label="Ir para ${escapeHtml(item.title)}" class="${dot === index ? "active" : ""}"></button>`).join("")}</div>
+        <button type="button" id="carouselNext" aria-label="Próxima exposição">›</button>
+      </div>`;
+    document.getElementById("carouselPrev").onclick = () => { index = (index - 1 + visible.length) % visible.length; draw(); };
+    document.getElementById("carouselNext").onclick = () => { index = (index + 1) % visible.length; draw(); };
+    holder.querySelectorAll("[data-dot]").forEach((button) => { button.onclick = () => { index = Number(button.dataset.dot); draw(); }; });
+  };
+  draw();
+  if (visible.length > 1) window.setInterval(() => { index = (index + 1) % visible.length; draw(); }, 4500);
+}
+
+const LIST_INFO = {
+  exposicoes: ["Exposições", "Mostras em cartaz e temporadas do Museu Municipal Gustavo Teixeira."],
+  "atividades-culturais": ["Atividades Culturais", "Cinema, música, encontros e programação cultural no museu."],
+  oficinas: ["Oficinas", "Oficinas para aprender, criar e conhecer o patrimônio de São Pedro."],
+  noticias: ["Notícias", "Novidades, avisos e bastidores do Museu Municipal Gustavo Teixeira."]
+};
+
+async function renderList(type, refreshed = false) {
+  const [title, intro] = LIST_INFO[type];
+  const items = initialItems(type);
+  chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1>${title}</h1><p class="page-intro">${intro}</p>${grid(type, items)}</section>`);
+  if (!refreshed) {
+    const remote = await fetchItems(type);
+    if (remote.map((item) => item.slug).join(",") !== items.map((item) => item.slug).join(",")) renderList(type, true);
+  }
+}
+
+async function renderDetail(type, refreshed = false) {
+  const slug = params.get("slug") || "";
+  const items = initialItems(type);
+  const item = items.find((entry) => entry.slug === slug);
+  if (!item && !refreshed) {
+    const remote = await fetchItems(type);
+    if (remote.some((entry) => entry.slug === slug)) return renderDetail(type, true);
+  }
+  if (!item) {
+    chrome(`<section class="page-shell"><h1>Não encontrado</h1><p class="page-intro">Este conteúdo não foi encontrado ou ainda não foi publicado neste navegador.</p><a class="primary-button" href="${TYPES[type].path}">Voltar para ${TYPES[type].label}</a></section>`);
+    return;
+  }
+  document.title = `${item.title} | Museu Gustavo Teixeira`;
+  const photos = Array.isArray(item.photos) ? item.photos.filter(Boolean) : [];
+  chrome(`
+    <article class="detail-shell">
+      <a class="back-link" href="${TYPES[type].path}">‹ Voltar para ${TYPES[type].label}</a>
+      <span class="eyebrow">${TYPES[type].label}</span>
+      <h1>${escapeHtml(item.title)}</h1>
+      <div class="detail-meta">
+        <span>${icon("calendar", 17)} ${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
+        ${item.duration_text ? `<span>${icon("clock", 17)} ${escapeHtml(item.duration_text)}</span>` : ""}
+        ${item.author ? `<span>Publicado por: ${escapeHtml(item.author)}</span>` : ""}
+      </div>
+      ${cardImage(item, true)}
+      <div class="rich-text">${sanitizeHtml(item.description || "")}</div>
+      ${photos.length > 1 ? `<div class="photo-grid">${photos.map((photo, index) => `<img src="${escapeHtml(photo)}" alt="${escapeHtml(item.title)} — foto ${index + 1}" />`).join("")}</div>` : ""}
+    </article>`);
+}
+
+async function fileToDataUrl(file) {
+  if (!file) return "";
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.84);
+}
+
+const FORM_INFO = {
+  exposicoes: ["Registrar exposição", "Cadastre foto, nome, descrição formatada, tempo de permanência e período da exposição."],
+  "atividades-culturais": ["Registrar atividade cultural", "Cadastre foto, título, descrição e os dias da atividade."],
+  oficinas: ["Registrar oficina", "Cadastre banner, título, descrição e o período da oficina."],
+  noticias: ["Publicar notícia", "Cadastre banner, título, descrição formatada, fotos e quem está publicando."]
+};
+
+function renderForm(type) {
+  const session = requireAuth();
+  if (!session) return;
+  const editSlug = params.get("edit") || "";
+  const existing = editSlug ? initialItems(type).find((item) => item.slug === editSlug) : null;
+  const [heading, intro] = FORM_INFO[type];
+  const isExhibition = type === "exposicoes";
+  const isNews = type === "noticias";
+  chrome(`
+    <section class="page-shell narrow">
+      <span class="eyebrow">Área de cadastro</span>
+      <h1>${existing ? "Editar" : heading}</h1>
+      <p class="page-intro">${intro}</p>
+      <form class="admin-form" id="adminForm">
+        <label>${isNews || type === "oficinas" ? "Banner" : "Foto"}<input type="file" id="imageFile" accept="image/*" /></label>
+        <label>${isExhibition ? "Nome da exposição" : "Título"}<input id="title" required placeholder="${isExhibition ? "Ex.: Percorrer São Pedro" : "Digite o título"}" /></label>
+        <div class="field-label">Descrição
+          <div class="editor">
+            <div class="editor-toolbar">
+              <button type="button" data-command="bold"><strong>N</strong></button>
+              <button type="button" data-command="italic"><em>I</em></button>
+              <button type="button" data-command="underline"><u>S</u></button>
+              <span class="toolbar-separator"></span>
+              <button type="button" data-block="P">Texto</button>
+              <button type="button" data-block="H2">Título grande</button>
+              <button type="button" data-block="H3">Título médio</button>
+              <span class="toolbar-separator"></span>
+              <button type="button" data-size="2">A−</button>
+              <button type="button" data-size="5">A+</button>
+              <button type="button" data-command="insertUnorderedList">• Lista</button>
+              <button type="button" data-command="insertOrderedList">1. Lista</button>
+              <button type="button" id="linkButton">Link</button>
+            </div>
+            <div class="editor-area" id="description" contenteditable="true" data-placeholder="Escreva a descrição aqui…"></div>
+          </div>
+        </div>
+        ${isExhibition ? '<label>Tempo que vai ficar<input id="duration" placeholder="Ex.: 3 meses / exposição de longa duração" /></label>' : ""}
+        ${!isNews ? `<div class="form-grid"><label>Começa em<input type="date" id="startsAt" required /></label><label>Termina em<input type="date" id="endsAt" required /></label></div>` : ""}
+        ${isNews ? `
+          <label>Fotos da notícia<input type="file" id="photoFiles" accept="image/*" multiple /></label>
+          <div class="field-label">Publicado por:
+            <div class="author-select">
+              <button type="button" class="author-button" id="authorButton"><span id="authorLabel">Selecione quem publica</span><span>⌄</span></button>
+              <div class="author-menu" id="authorMenu" hidden>
+                ${["Luiz Fernando", "Outro", "Miguel"].map((name) => `<button type="button" data-author="${name}"><span class="author-avatar">${name[0]}</span>${name}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+          <label id="otherAuthorWrap" hidden>Nome de quem publica<input id="otherAuthor" placeholder="Digite o nome" /></label>` : ""}
+        <button class="primary-button submit-button" type="submit" id="submitButton">${isNews ? "Publicar notícia" : "Cadastrar"} ${icon("arrow", 17)}</button>
+        <p class="form-status" id="formStatus" role="status" hidden></p>
+      </form>
+    </section>`);
+
+  const editor = document.getElementById("description");
+  if (existing) {
+    document.getElementById("title").value = existing.title || "";
+    editor.innerHTML = existing.description || "";
+    if (isExhibition) document.getElementById("duration").value = existing.duration_text || "";
+    if (!isNews) {
+      document.getElementById("startsAt").value = existing.starts_at || "";
+      document.getElementById("endsAt").value = existing.ends_at || "";
+    }
+  }
+  document.querySelectorAll("[data-command]").forEach((button) => {
+    button.onclick = () => { document.execCommand(button.dataset.command, false, null); editor.focus(); };
+  });
+  document.querySelectorAll("[data-block]").forEach((button) => {
+    button.onclick = () => { document.execCommand("formatBlock", false, button.dataset.block); editor.focus(); };
+  });
+  document.querySelectorAll("[data-size]").forEach((button) => {
+    button.onclick = () => { document.execCommand("fontSize", false, button.dataset.size); editor.focus(); };
+  });
+  document.getElementById("linkButton").onclick = () => {
+    const url = window.prompt("Cole o link:");
+    if (url) document.execCommand("createLink", false, url);
+    editor.focus();
+  };
+
+  let author = "";
+  if (isNews) {
+    const menu = document.getElementById("authorMenu");
+    document.getElementById("authorButton").onclick = () => { menu.hidden = !menu.hidden; };
+    menu.querySelectorAll("[data-author]").forEach((button) => {
+      button.onclick = () => {
+        author = button.dataset.author;
+        document.getElementById("authorLabel").textContent = author;
+        document.getElementById("otherAuthorWrap").hidden = author !== "Outro";
+        menu.hidden = true;
+      };
+    });
+  }
+
+  document.getElementById("adminForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("formStatus");
+    const submit = document.getElementById("submitButton");
+    status.hidden = false;
+    status.textContent = "Salvando…";
+    submit.disabled = true;
+    try {
+      const imageUrl = await fileToDataUrl(document.getElementById("imageFile").files[0]);
+      const photoFiles = isNews ? [...document.getElementById("photoFiles").files] : [];
+      const photos = isNews ? await Promise.all(photoFiles.map(fileToDataUrl)) : [];
+      const title = document.getElementById("title").value.trim();
+      const item = {
+        slug: existing?.slug || slugify(title),
+        title,
+        description: editor.innerHTML,
+        image_url: imageUrl || photos[0] || existing?.image_url || "",
+        photos: isNews ? ([imageUrl, ...photos].filter(Boolean).length ? [imageUrl, ...photos].filter(Boolean) : (existing?.photos || [])) : [],
+        duration_text: isExhibition ? document.getElementById("duration").value.trim() : "",
+        starts_at: isNews ? null : document.getElementById("startsAt").value || null,
+        ends_at: isNews ? null : document.getElementById("endsAt").value || null,
+        author: isNews ? (author === "Outro" ? document.getElementById("otherAuthor").value.trim() : author) : "",
+        created_at: new Date().toISOString()
+      };
+      if (isNews && !item.author) throw new Error("Selecione quem está publicando a notícia.");
+      const password = session.password || "";
+
+      const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password, item })
+      }).catch(() => null);
+      const data = response ? await response.json().catch(() => ({})) : {};
+
+      if (response?.ok) {
+        window.location.href = `${TYPES[type].detail}?slug=${encodeURIComponent(data.item?.slug || item.slug)}`;
+        return;
+      }
+      if (!response || data.code === "SUPABASE_NOT_CONFIGURED") {
+        const verify = await fetch("/api/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        }).catch(() => null);
+        if (!verify?.ok) throw new Error("Sessão expirada ou login não configurado na Vercel. Entre novamente pela área do funcionário.");
+        clearDeleted(type, item.slug); saveLocalItem(type, item);
+        window.location.href = `${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}`;
+        return;
+      }
+      throw new Error(data.error || "Não foi possível salvar.");
+    } catch (error) {
+      status.textContent = error.message || "Não foi possível salvar.";
+      submit.disabled = false;
+    }
+  });
+}
+
+
+function renderLogin() {
+  const next = params.get("next") || "painel-funcionario.html";
+  chrome(`
+    <section class="login-shell">
+      <div class="login-photo">
+        <img src="images/museu-sala-aula.webp" alt="Sala de aula antiga do Museu Gustavo Teixeira" />
+      </div>
+      <div class="login-box">
+        <img class="login-logo" src="images/logo-preta-transparente.png" alt="Museu Gustavo Teixeira" />
+        <h1>Bem-vindo, funcionário</h1>
+        <p>Entre para cadastrar, editar e excluir exposições, atividades culturais, oficinas e notícias.</p>
+        <form id="loginForm" class="login-form">
+          <label>E-mail<input type="email" id="loginEmail" required placeholder="seu@email.com" autocomplete="username" /></label>
+          <label>Senha<input type="password" id="loginPassword" required placeholder="Sua senha" autocomplete="current-password" /></label>
+          <button class="primary-button" type="submit" id="loginButton">Entrar ${icon("arrow", 16)}</button>
+          <p class="form-status" id="loginStatus" role="status" hidden></p>
+        </form>
+      </div>
+    </section>`);
+
+  document.getElementById("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password = document.getElementById("loginPassword").value;
+    const status = document.getElementById("loginStatus");
+    const button = document.getElementById("loginButton");
+    status.hidden = false;
+    status.textContent = "Entrando…";
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      }).catch(() => null);
+      const data = response ? await response.json().catch(() => ({})) : {};
+      const local = window.MUSEU_ACESSO_LOCAL;
+      const localOk = local && email === local.email && password === local.password;
+      if (!response?.ok && !localOk) throw new Error(data.error || "E-mail ou senha incorretos.");
+      window.sessionStorage.setItem("museu-funcionario", JSON.stringify({ email, password }));
+      window.location.href = next;
+    } catch (error) {
+      status.textContent = error.message || "Não foi possível entrar.";
+      button.disabled = false;
+    }
+  });
+}
+
+const REGISTER_PAGES = {
+  exposicoes: "registrar-exposicao.html",
+  "atividades-culturais": "registrar-atividade-cultural.html",
+  oficinas: "registrar-oficinas.html",
+  noticias: "publicar-noticia.html",
+  excursoes: "agendar.html",
+  contatos: "contato.html"
+};
+
+async function renderPainel() {
+  const session = requireAuth();
+  if (!session) return;
+  const types = Object.keys(TYPES);
+  const draw = () => {
+    chrome(`
+      <section class="page-shell">
+        <span class="eyebrow">Área do funcionário</span>
+        <h1>Painel do funcionário</h1>
+        <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
+        <button class="more-button" type="button" id="logoutButton">Sair</button>
+        ${types.map((type) => {
+          const items = initialItems(type);
+          return `
+            <div class="panel-section">
+              <div class="section-header">
+                <h2>${TYPES[type].label}</h2>
+                <a class="more-button" href="${REGISTER_PAGES[type]}">+ Novo</a>
+              </div>
+              ${items.length ? `<div class="panel-list">${items.map((item) => `
+                <div class="panel-item">
+                  <div>
+                    <strong>${escapeHtml(item.title)}</strong>
+                    <span>${escapeHtml(dateRange(item) || formatDate(item.created_at))}${item.author ? ` · ${escapeHtml(item.author)}` : ""}</span>
+                  </div>
+                  <div class="panel-actions">
+                    <a href="${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}">Ver</a>
+                    <a href="${REGISTER_PAGES[type]}?edit=${encodeURIComponent(item.slug)}">Editar</a>
+                    <button type="button" data-delete-type="${type}" data-delete-slug="${escapeHtml(item.slug)}">Excluir</button>
+                  </div>
+                </div>`).join("")}</div>` : '<p class="empty-state">Nada cadastrado ainda.</p>'}
+            </div>`;
+        }).join("")}
+      </section>`);
+    document.getElementById("logoutButton").onclick = () => {
+      window.sessionStorage.removeItem("museu-funcionario");
+      window.location.href = "bemvindo-funcionario.html";
+    };
+    document.querySelectorAll("[data-delete-slug]").forEach((button) => {
+      button.onclick = async () => {
+        const type = button.dataset.deleteType;
+        const slug = button.dataset.deleteSlug;
+        if (!window.confirm("Excluir este conteúdo do site?")) return;
+        await fetch(`/api/content?type=${encodeURIComponent(type)}&slug=${encodeURIComponent(slug)}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: session.password || "" })
+        }).catch(() => null);
+        deleteLocalItem(type, slug);
+        draw();
+      };
+    });
+  };
+  draw();
+  await Promise.all(types.map((type) => fetchItems(type)));
+  draw();
+}
+
+if (page === "home") renderHome();
+else if (page.startsWith("list:")) renderList(page.split(":")[1]);
+else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
+else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
+else if (page === "login") renderLogin();
+else if (page === "painel") renderPainel();
+else if (page === "historia-museu") renderHistoriaMuseu();
+else if (page === "historia-gustavo") renderHistoriaGustavo();
+else if (page === "agendar") renderAgendar();
+else if (page === "agendados") renderAgendados();
+else if (page === "contato") renderContato();
