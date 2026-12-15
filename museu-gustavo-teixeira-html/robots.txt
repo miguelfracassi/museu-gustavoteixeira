@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /bemvindo-funcionario
+Disallow: /painel-funcionario
+Disallow: /editar-historia
+Disallow: /editar-conteudos
+Disallow: /registrar-exposicao
+Disallow: /registrar-atividade-cultural
+Disallow: /registrar-oficinas
+Disallow: /publicar-noticia
+Disallow: /excursoes-agendadas
+Disallow: /api/
+
+Sitemap: https://museugustavoteixeira.com.br/sitemap.xml
