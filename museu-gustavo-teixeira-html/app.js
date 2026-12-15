@@ -212,14 +212,19 @@ function chrome(content) {
         </div>
       </div>
       <div class="footer-bottom">
+        <nav class="footer-legal" aria-label="Links institucionais">
+          <a href="privacidade.html">Política de Privacidade</a>
+          <a href="termos.html">Termos de Uso</a>
+          <a href="https://ti.museugustavoteixeira.com.br" target="_blank" rel="noopener noreferrer">Departamento da Tecnologia da Informação do Museu (TI)</a>
+        </nav>
         <p class="footer-credit">
           Programado por
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.7.2 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 20:12</span>
+          <span>Versão: 1.8.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 20:49</span>
         </p>
       </div>
     </footer>`;
@@ -1176,6 +1181,95 @@ function renderEditarConteudos() {
 }
 
 
+function renderPrivacidade() {
+  chrome(`
+    <section class="page-shell narrow">
+      <h1>Política de Privacidade</h1>
+      <p class="page-intro">Vigente desde 15 de dezembro de 2026.</p>
+      <div class="rich-text legal-text">
+        <p>Esta Política de Privacidade explica, de forma simples, quais dados pessoais o site do Museu Municipal Gustavo Teixeira coleta, para que eles são usados e quais são os seus direitos, em conformidade com a Lei Geral de Proteção de Dados (LGPD).</p>
+
+        <h2>Quais dados coletamos</h2>
+        <p>Só coletamos os dados que você mesmo informa nos formulários do site:</p>
+        <ul>
+          <li><strong>Agendamento de visita com grupo:</strong> nome da instituição, escola ou grupo, município e UF de origem, nome do responsável pela visita, telefone/WhatsApp, e-mail, data e horário pretendidos, número de visitantes e de professores ou acompanhantes, faixa etária, ano escolar (opcional), modalidade da visita, necessidades específicas de acessibilidade, objetivo da visita e observações adicionais (opcional).</li>
+          <li><strong>Contato:</strong> nome, e-mail e/ou telefone, a mensagem enviada e a sua preferência de resposta (presencial na sede, por e-mail, por telefone ou por ligação).</li>
+        </ul>
+        <p>Não pedimos documentos, senhas ou dados de pagamento nos formulários públicos do site.</p>
+
+        <h2>Para que usamos os dados</h2>
+        <p>Os dados são usados somente para responder às suas solicitações, organizar e confirmar as visitas em grupo, planejar o atendimento (inclusive acessibilidade) e manter contato sobre o agendamento ou a mensagem enviada. Não usamos os dados para publicidade e não vendemos nem compartilhamos os dados com terceiros para fins comerciais.</p>
+
+        <h2>Onde os dados ficam e quem acessa</h2>
+        <p>As informações enviadas pelos formulários ficam guardadas no banco de dados do site e são acessadas apenas pela equipe do museu e por funcionários autorizados, por meio da área restrita do funcionário. O acesso a essa área é protegido por login e senha.</p>
+
+        <h2>Armazenamento no seu navegador</h2>
+        <p>O site guarda informações no próprio navegador para funcionar melhor: a sessão de login do funcionário (somente na área restrita) e uma cópia temporária do conteúdo publicado, para as páginas abrirem mais rápido. Não usamos esse armazenamento para rastrear você em outros sites.</p>
+
+        <h2>Links externos</h2>
+        <p>Este site tem links para serviços de terceiros, como Instagram, WhatsApp e Google Maps. Ao acessar esses serviços, passam a valer as políticas de privacidade deles, sobre as quais o museu não tem controle.</p>
+
+        <h2>Por quanto tempo guardamos</h2>
+        <p>Guardamos os dados pelo tempo necessário para atender à solicitação, realizar a visita e cumprir as rotinas administrativas do museu. Depois disso, eles podem ser excluídos.</p>
+
+        <h2>Segurança</h2>
+        <p>Adotamos medidas para proteger os dados, como acesso restrito à área do funcionário e conexão segura do site. Mesmo assim, nenhum sistema é totalmente livre de riscos; se você notar algo estranho envolvendo seus dados, avise o museu pelos canais abaixo.</p>
+
+        <h2>Seus direitos</h2>
+        <p>Você pode pedir, a qualquer momento, a confirmação de que tratamos seus dados, o acesso a eles, a correção de dados incompletos ou desatualizados, a exclusão dos dados e informações sobre o compartilhamento, nos termos da LGPD. Para isso, fale com o museu pelos canais de contato abaixo.</p>
+
+        <h2>Fale com o museu</h2>
+        <p>E-mail: <a href="mailto:museugustavoteixeira@saopedro.sp.gov.br">museugustavoteixeira@saopedro.sp.gov.br</a><br />
+        Telefone: (19) 3481-9205<br />
+        Endereço: Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP</p>
+
+        <h2>Alterações desta política</h2>
+        <p>Esta política pode ser atualizada para acompanhar mudanças no site ou na legislação. A versão vigente é sempre a publicada nesta página, com a data de vigência indicada no início.</p>
+      </div>
+    </section>`);
+}
+
+function renderTermos() {
+  chrome(`
+    <section class="page-shell narrow">
+      <h1>Termos de Uso</h1>
+      <p class="page-intro">Vigente desde 15 de dezembro de 2026.</p>
+      <div class="rich-text legal-text">
+        <p>Ao acessar e usar o site do Museu Municipal Gustavo Teixeira, você concorda com estes Termos de Uso. Se não concordar, pedimos que não utilize os serviços oferecidos por aqui.</p>
+
+        <h2>Uso do site e do conteúdo</h2>
+        <p>O site divulga informações sobre o museu, suas exposições, atividades culturais, oficinas, notícias e visitação. O conteúdo é oferecido para consulta pública, gratuita e informativa.</p>
+
+        <h2>Informações de visitação</h2>
+        <p>Horários de funcionamento, exposições, atividades e demais informações podem mudar sem aviso prévio, por exemplo em feriados, manutenções ou eventos especiais. Em caso de dúvida, confirme pelo telefone (19) 3481-9205 ou pelo e-mail <a href="mailto:museugustavoteixeira@saopedro.sp.gov.br">museugustavoteixeira@saopedro.sp.gov.br</a> antes de se deslocar.</p>
+
+        <h2>Agendamento de visita com grupo</h2>
+        <p>O envio do formulário de agendamento é uma solicitação e está sujeito à confirmação pela equipe do museu, conforme a disponibilidade de datas, horários e o limite de excursões por dia. Se precisar cancelar ou remarcar, avise o museu com antecedência, para que a vaga possa ser liberada para outros grupos.</p>
+
+        <h2>Conduta nos formulários</h2>
+        <p>Ao preencher os formulários de contato e agendamento, informe dados verdadeiros e atualizados e não envie conteúdo ofensivo, ilegal ou que viole direitos de terceiros. Solicitações com dados falsos ou incompletos podem não ser atendidas.</p>
+
+        <h2>Propriedade intelectual</h2>
+        <p>Textos, imagens, logotipo e demais conteúdos deste site pertencem ao museu ou são usados com autorização. A reprodução para fins comerciais depende de autorização prévia. O compartilhamento para fins educativos e de divulgação, com a devida referência ao Museu Municipal Gustavo Teixeira, é bem-vindo.</p>
+
+        <h2>Links externos</h2>
+        <p>O site contém links para serviços de terceiros, como Instagram, WhatsApp e Google Maps. O museu não se responsabiliza pelo conteúdo nem pelas práticas desses serviços.</p>
+
+        <h2>Disponibilidade do site</h2>
+        <p>Trabalhamos para manter o site no ar e atualizado, mas ele pode ficar temporariamente indisponível por manutenção ou problemas técnicos, sem que isso gere direito a indenização.</p>
+
+        <h2>Privacidade</h2>
+        <p>O tratamento dos dados pessoais informados nos formulários segue a nossa <a href="privacidade.html">Política de Privacidade</a>.</p>
+
+        <h2>Contato</h2>
+        <p>Dúvidas sobre estes termos podem ser enviadas para <a href="mailto:museugustavoteixeira@saopedro.sp.gov.br">museugustavoteixeira@saopedro.sp.gov.br</a>, pelo telefone (19) 3481-9205 ou presencialmente na Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP.</p>
+
+        <h2>Alterações destes termos</h2>
+        <p>Estes termos podem ser atualizados a qualquer momento. A versão vigente é sempre a publicada nesta página, com a data de vigência indicada no início.</p>
+      </div>
+    </section>`);
+}
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
@@ -1189,3 +1283,5 @@ else if (page === "historia-gustavo") renderHistoriaGustavo();
 else if (page === "agendar") renderAgendar();
 else if (page === "agendados") renderAgendados();
 else if (page === "contato") renderContato();
+else if (page === "privacidade") renderPrivacidade();
+else if (page === "termos") renderTermos();
