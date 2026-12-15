@@ -80,7 +80,7 @@ function initialItems(type) {
   [...SEED[type], ...localItems(type)].forEach((item) => {
     if (item?.slug && !deleted.includes(item.slug)) merged.set(item.slug, item);
   });
-  return [...merged.values()].sort((a, b) => new Date(b.created_at || b.starts_at || 0) - new Date(a.created_at || a.starts_at || 0));
+  const items = [...merged.values()].sort((a, b) => new Date(b.created_at || b.starts_at || 0) - new Date(a.created_at || a.starts_at || 0));  try { window.localStorage.setItem(storageKey(type), JSON.stringify(items)); } catch {}  return items;
 }
 
 async function fetchItems(type) {
@@ -108,7 +108,7 @@ async function fetchItems(type) {
   [...SEED[type], ...remote, ...localItems(type)].forEach((item) => {
     if (item?.slug && !deleted.includes(item.slug)) merged.set(item.slug, item);
   });
-  return [...merged.values()].sort((a, b) => new Date(b.created_at || b.starts_at || 0) - new Date(a.created_at || a.starts_at || 0));
+  const items = [...merged.values()].sort((a, b) => new Date(b.created_at || b.starts_at || 0) - new Date(a.created_at || a.starts_at || 0));  try { window.localStorage.setItem(storageKey(type), JSON.stringify(items)); } catch {}  return items;
 }
 
 function formatDate(value) {
