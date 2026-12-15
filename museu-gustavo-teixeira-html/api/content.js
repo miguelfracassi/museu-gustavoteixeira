@@ -48,7 +48,7 @@ export default async function handler(request, response) {
     }
     if (!configured) return response.status(200).json({ items: [], configured: false });
     const result = await fetch(`${url}/rest/v1/${table}?select=*&order=created_at.desc`, {
-      headers: { Authorization: `Bearer ${serviceKey}`, apikey: anonKey || serviceKey }
+      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey }
     });
     if (!result.ok) return response.status(200).json({ items: [], configured: true });
     return response.status(200).json({ items: await result.json(), configured: true });
