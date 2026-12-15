@@ -19,8 +19,88 @@ function slugify(text = "") {
 // As Histórias editáveis são guardadas como registros de "noticias" com estes
 // slugs fixos; elas nunca aparecem nas listagens públicas de notícias.
 const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira"];
+const CONTEUDOS_SLUG = "conteudos-do-site";
+const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
-const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isHistoriaSlug(item.slug)) : items;
+const isReservedNoticiaSlug = (slug) => RESERVED_NOTICIA_SLUGS.includes(slug);
+const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isReservedNoticiaSlug(item.slug)) : items;
+
+// Textos fixos das seções, editáveis no painel (Conteúdos do site).
+// Guardados como registro de "noticias" com slug fixo, JSON no description.
+const CONTEUDOS_PADRAO = {
+  homeTitulo: "Museu Municipal Gustavo Teixeira",
+  homeSubtitulo: "Exposições, atividades culturais, oficinas e notícias em São Pedro/SP.",
+  homeInfoEntrada: "Entrada gratuita",
+  homeInfoHorario: "Terça a sexta, 9h às 17h",
+  homeInfoLocal: "Centro de São Pedro/SP",
+  secaoExposicoesEyebrow: "Em cartaz",
+  secaoExposicoesTitulo: "Exposições",
+  secaoAtividadesEyebrow: "Programação",
+  secaoAtividadesTitulo: "Atividades Culturais",
+  secaoOficinasEyebrow: "Aprenda no museu",
+  secaoOficinasTitulo: "Oficinas",
+  secaoNoticiasEyebrow: "Fique por dentro",
+  secaoNoticiasTitulo: "Confira nossas Notícias",
+  sobreEyebrow: "Sobre o museu",
+  sobreTitulo: "Um prédio que formou gerações",
+  sobreTexto: "Inaugurado em 1972, o Museu Municipal Gustavo Teixeira preserva a história de São Pedro e o legado do poeta Gustavo Teixeira (1881–1937), filho da cidade.\n\nDesde 2008 funciona no prédio do antigo Grupo Escolar Gustavo Teixeira, construído a partir do projeto de José Van Humbeeck e inaugurado em 1913 como escola pública. Em 2010, o edifício foi tombado pelo Condephaat.\n\nSua exposição de longa duração, <strong>“Percorrer São Pedro”</strong>, convida o visitante a descobrir a cidade em sete núcleos temáticos.",
+  visitaEyebrow: "Visitação",
+  visitaTitulo: "Planeje sua visita",
+  visitaHorarioTitulo: "Horário",
+  visitaHorarioTexto: "Terça a sexta, das 9h às 17h.\nSábados, domingos e feriados, das 9h às 13h.",
+  visitaEnderecoTitulo: "Endereço",
+  visitaEnderecoTexto: "Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP.",
+  visitaEntradaTitulo: "Entrada gratuita",
+  visitaEntradaTexto: "Visitas educativas com monitor podem ser agendadas pelo telefone (19) 3481-9205.",
+  listaExposicoesTitulo: "Exposições",
+  listaExposicoesIntro: "Mostras em cartaz e temporadas do Museu Municipal Gustavo Teixeira.",
+  listaAtividadesTitulo: "Atividades Culturais",
+  listaAtividadesIntro: "Cinema, música, encontros e programação cultural no museu.",
+  listaOficinasTitulo: "Oficinas",
+  listaOficinasIntro: "Oficinas para aprender, criar e conhecer o patrimônio de São Pedro.",
+  listaNoticiasTitulo: "Notícias",
+  listaNoticiasIntro: "Novidades, avisos e bastidores do Museu Municipal Gustavo Teixeira.",
+  agendarEyebrow: "Visitas em grupo",
+  agendarTitulo: "Agendar Visita com Grupo",
+  agendarIntro: "Preencha os dados da instituição, escola ou grupo. O museu recebe até <strong>duas excursões por dia</strong> e não abre às segundas-feiras.",
+  contatoEyebrow: "Contato",
+  contatoTitulo: "Fale com o Museu",
+  contatoIntro: "Envie sua mensagem pelo formulário e escolha como prefere receber a resposta: presencialmente na sede, por e-mail, telefone ou ligação.",
+  contatoEndereco: "Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP",
+  contatoTelefone: "(19) 3481-9205",
+  contatoEmail: "museugustavoteixeira@saopedro.sp.gov.br",
+  contatoHorario: "Terça a sexta, 9h às 17h · Sábados, domingos e feriados, 9h às 13h",
+  rodapeDescricao: "Preservando a história de São Pedro e o legado do poeta Gustavo Teixeira.",
+  rodapeHorarioTitulo: "Horário de funcionamento",
+  rodapeHorarioSemana: "Terça a sexta, das 9h às 17h.",
+  rodapeHorarioFimSemana: "Fins de semana: sábados, domingos e feriados, das 9h às 13h.",
+  rodapeEnderecoTitulo: "Endereço",
+  rodapeEndereco: "Rua Joaquim Teixeira de Toledo, 524 – Centro\nSão Pedro/SP",
+  rodapeContatoTitulo: "Contato",
+  rodapeTelefone: "(19) 3481-9205",
+  rodapeEmail: "museugustavoteixeira@saopedro.sp.gov.br",
+  rodapeEntrada: "Entrada gratuita."
+};
+
+function conteudosFromItem(item) {
+  if (!item) return null;
+  let dados = {};
+  try { dados = JSON.parse(item.description || "{}"); } catch { return null; }
+  if (!dados || dados.conteudos !== true || !dados.textos || typeof dados.textos !== "object") return null;
+  const merged = { ...CONTEUDOS_PADRAO };
+  Object.keys(CONTEUDOS_PADRAO).forEach((key) => {
+    if (typeof dados.textos[key] === "string" && dados.textos[key].trim()) merged[key] = dados.textos[key];
+  });
+  return merged;
+}
+
+function conteudosItemFromCache() {
+  return initialItems("noticias").find((item) => item.slug === CONTEUDOS_SLUG) || null;
+}
+
+function conteudosAtuais() {
+  return conteudosFromItem(conteudosItemFromCache()) || CONTEUDOS_PADRAO;
+}
 
 const SEED = {
   exposicoes: [],

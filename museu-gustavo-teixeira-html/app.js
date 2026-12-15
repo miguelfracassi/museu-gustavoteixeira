@@ -79,8 +79,43 @@ function requireAuth() {
   return session;
 }
 
+function paragrafosHtml(text = "") {
+  return String(text).split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+    .map((part) => `<p>${historiaParagraphHtml(part).replace(/\n/g, "<br />")}</p>`).join("");
+}
+
+function applyConteudos(textos) {
+  document.querySelectorAll("[data-conteudo]").forEach((el) => {
+    const value = textos[el.dataset.conteudo];
+    if (typeof value === "string") el.textContent = value;
+  });
+  document.querySelectorAll("[data-conteudo-html]").forEach((el) => {
+    const value = textos[el.dataset.conteudoHtml];
+    if (typeof value === "string") el.innerHTML = historiaParagraphHtml(value);
+  });
+  document.querySelectorAll("[data-conteudo-paragrafos]").forEach((el) => {
+    const value = textos[el.dataset.conteudoParagrafos];
+    if (typeof value === "string") el.innerHTML = paragrafosHtml(value);
+  });
+  document.querySelectorAll("[data-conteudo-quebras]").forEach((el) => {
+    const value = textos[el.dataset.conteudoQuebras];
+    if (typeof value === "string") el.innerHTML = escapeHtml(value).replace(/\n/g, "<br />");
+  });
+}
+
+let conteudosRefreshStarted = false;
+function refreshConteudos() {
+  if (conteudosRefreshStarted) return;
+  conteudosRefreshStarted = true;
+  fetchItems("noticias").then((items) => {
+    const edited = conteudosFromItem(items.find((item) => item.slug === CONTEUDOS_SLUG));
+    if (edited) applyConteudos(edited);
+  }).catch(() => {});
+}
+
 function chrome(content) {
   const status = museumStatus();
+  const c = conteudosAtuais();
   app.innerHTML = `
     <header class="site-header">
       <div class="header-inner">
@@ -131,25 +166,25 @@ function chrome(content) {
       <div class="footer-grid">
         <div>
           <img class="footer-logo" src="images/logo-branca-transparente.png" alt="Museu Gustavo Teixeira" />
-          <p>Preservando a história de São Pedro e o legado do poeta Gustavo Teixeira.</p>
+          <p data-conteudo="rodapeDescricao">${escapeHtml(c.rodapeDescricao)}</p>
         </div>
         <div>
-          <h3>${icon("clock", 18)} Horário de funcionamento</h3>
-          <p>Terça a sexta, das 9h às 17h.</p>
-          <p>Fins de semana: sábados, domingos e feriados, das 9h às 13h.</p>
+          <h3>${icon("clock", 18)} <span data-conteudo="rodapeHorarioTitulo">${escapeHtml(c.rodapeHorarioTitulo)}</span></h3>
+          <p data-conteudo="rodapeHorarioSemana">${escapeHtml(c.rodapeHorarioSemana)}</p>
+          <p data-conteudo="rodapeHorarioFimSemana">${escapeHtml(c.rodapeHorarioFimSemana)}</p>
           <p class="footer-status" id="footerStatus">${status.label}</p>
         </div>
         <div>
-          <h3>${icon("pin", 18)} Endereço</h3>
-          <p>Rua Joaquim Teixeira de Toledo, 524 – Centro<br />São Pedro/SP</p>
+          <h3>${icon("pin", 18)} <span data-conteudo="rodapeEnderecoTitulo">${escapeHtml(c.rodapeEnderecoTitulo)}</span></h3>
+          <p data-conteudo-quebras="rodapeEndereco">${escapeHtml(c.rodapeEndereco).replace(/\n/g, "<br />")}</p>
           <a class="footer-link" href="https://www.google.com/maps/search/?api=1&query=Rua+Joaquim+Teixeira+de+Toledo%2C+524+-+Centro%2C+S%C3%A3o+Pedro%2FSP" target="_blank" rel="noreferrer">Abrir no mapa ${icon("arrow", 16)}</a>
         </div>
         <div>
-          <h3>Contato</h3>
-          <p>${icon("phone", 16)} (19) 3481-9205</p>
-          <p>${icon("mail", 16)} museugustavoteixeira@saopedro.sp.gov.br</p>
+          <h3 data-conteudo="rodapeContatoTitulo">${escapeHtml(c.rodapeContatoTitulo)}</h3>
+          <p>${icon("phone", 16)} <span data-conteudo="rodapeTelefone">${escapeHtml(c.rodapeTelefone)}</span></p>
+          <p>${icon("mail", 16)} <span data-conteudo="rodapeEmail">${escapeHtml(c.rodapeEmail)}</span></p>
           <p><a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer" class="footer-instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> @museugt</a></p>
-          <p>Entrada gratuita.</p>
+          <p data-conteudo="rodapeEntrada">${escapeHtml(c.rodapeEntrada)}</p>
         </div>
       </div>
       <div class="footer-bottom">
@@ -159,8 +194,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.3.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 17:28</span>
+          <span>Versão: 1.4.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 17:32</span>
         </p>
       </div>
     </footer>`;
@@ -204,6 +239,7 @@ function chrome(content) {
     const footer = document.getElementById("footerStatus");
     if (footer) footer.textContent = current.label;
   }, 30000);
+  refreshConteudos();
 }
 
 function cardImage(item, large = false) {
@@ -232,8 +268,8 @@ function grid(type, items, limit) {
   return `<div class="card-grid">${list.map((item) => card(type, item)).join("")}</div>`;
 }
 
-function sectionHeader(eyebrow, title, href) {
-  return `<div class="section-header"><div><span class="eyebrow">${eyebrow}</span><h2>${title}</h2></div>${href ? `<a class="more-button" href="${href}">Ver mais ${icon("arrow", 16)}</a>` : ""}</div>`;
+function sectionHeader(eyebrow, title, href, eyebrowKey = "", titleKey = "") {
+  return `<div class="section-header"><div><span class="eyebrow"${eyebrowKey ? ` data-conteudo="${eyebrowKey}"` : ""}>${escapeHtml(eyebrow)}</span><h2${titleKey ? ` data-conteudo="${titleKey}"` : ""}>${escapeHtml(title)}</h2></div>${href ? `<a class="more-button" href="${href}">Ver mais ${icon("arrow", 16)}</a>` : ""}</div>`;
 }
 
 async function renderHome(refreshed = false) {
@@ -241,38 +277,39 @@ async function renderHome(refreshed = false) {
   const atividades = initialItems("atividades-culturais");
   const oficinas = initialItems("oficinas");
   const noticias = publicItems("noticias", initialItems("noticias"));
+  const c = conteudosAtuais();
 
   chrome(`
     <section class="hero">
       <video class="hero-video" src="images/museu-video.mp4" autoplay preload="auto" muted loop playsinline aria-label="Vídeo aéreo do Museu Municipal Gustavo Teixeira"></video>
       <div class="hero-bar">
         <div>
-          <h1>Museu Municipal Gustavo Teixeira</h1>
-          <p>Exposições, atividades culturais, oficinas e notícias em São Pedro/SP.</p>
+          <h1 data-conteudo="homeTitulo">${escapeHtml(c.homeTitulo)}</h1>
+          <p data-conteudo="homeSubtitulo">${escapeHtml(c.homeSubtitulo)}</p>
         </div>
         <div class="hero-info">
-          <span>${icon("ticket", 16)} Entrada gratuita</span>
-          <span>${icon("clock", 16)} Terça a sexta, 9h às 17h</span>
-          <span>${icon("pin", 16)} Centro de São Pedro/SP</span>
+          <span>${icon("ticket", 16)} <span data-conteudo="homeInfoEntrada">${escapeHtml(c.homeInfoEntrada)}</span></span>
+          <span>${icon("clock", 16)} <span data-conteudo="homeInfoHorario">${escapeHtml(c.homeInfoHorario)}</span></span>
+          <span>${icon("pin", 16)} <span data-conteudo="homeInfoLocal">${escapeHtml(c.homeInfoLocal)}</span></span>
         </div>
       </div>
     </section>
 
     <section class="section">
-      ${sectionHeader("Em cartaz", "Exposições", "exposicoes.html")}
+      ${sectionHeader(c.secaoExposicoesEyebrow, c.secaoExposicoesTitulo, "exposicoes.html", "secaoExposicoesEyebrow", "secaoExposicoesTitulo")}
       <div id="exhibitionCarousel"></div>
     </section>
 
     <section class="section dark-band">
-      ${sectionHeader("Programação", "Atividades Culturais", "atividades-culturais.html")}
+      ${sectionHeader(c.secaoAtividadesEyebrow, c.secaoAtividadesTitulo, "atividades-culturais.html", "secaoAtividadesEyebrow", "secaoAtividadesTitulo")}
       ${grid("atividades-culturais", atividades, 3)}
       <div style="height:54px"></div>
-      ${sectionHeader("Aprenda no museu", "Oficinas", "oficinas.html")}
+      ${sectionHeader(c.secaoOficinasEyebrow, c.secaoOficinasTitulo, "oficinas.html", "secaoOficinasEyebrow", "secaoOficinasTitulo")}
       ${grid("oficinas", oficinas, 3)}
     </section>
 
     <section class="section">
-      ${sectionHeader("Fique por dentro", "Confira nossas Notícias", "noticias.html")}
+      ${sectionHeader(c.secaoNoticiasEyebrow, c.secaoNoticiasTitulo, "noticias.html", "secaoNoticiasEyebrow", "secaoNoticiasTitulo")}
       ${grid("noticias", noticias, 3)}
     </section>
 
@@ -280,21 +317,19 @@ async function renderHome(refreshed = false) {
       <div class="about-grid">
         <img src="images/museu-fachada.webp" alt="Prédio histórico do Museu Gustavo Teixeira" />
         <div class="about-copy">
-          <span class="eyebrow">Sobre o museu</span>
-          <h2>Um prédio que formou gerações</h2>
-          <p>Inaugurado em 1972, o Museu Municipal Gustavo Teixeira preserva a história de São Pedro e o legado do poeta Gustavo Teixeira (1881–1937), filho da cidade.</p>
-          <p>Desde 2008 funciona no prédio do antigo Grupo Escolar Gustavo Teixeira, construído a partir do projeto de José Van Humbeeck e inaugurado em 1913 como escola pública. Em 2010, o edifício foi tombado pelo Condephaat.</p>
-          <p>Sua exposição de longa duração, <strong>“Percorrer São Pedro”</strong>, convida o visitante a descobrir a cidade em sete núcleos temáticos.</p>
+          <span class="eyebrow" data-conteudo="sobreEyebrow">${escapeHtml(c.sobreEyebrow)}</span>
+          <h2 data-conteudo="sobreTitulo">${escapeHtml(c.sobreTitulo)}</h2>
+          <div data-conteudo-paragrafos="sobreTexto">${paragrafosHtml(c.sobreTexto)}</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="visitacao">
-      ${sectionHeader("Visitação", "Planeje sua visita")}
+      ${sectionHeader(c.visitaEyebrow, c.visitaTitulo, "", "visitaEyebrow", "visitaTitulo")}
       <div class="visit-card">
-        <div class="visit-item">${icon("clock", 26)}<h3>Horário</h3><p>Terça a sexta, das 9h às 17h.<br />Sábados, domingos e feriados, das 9h às 13h.</p></div>
-        <div class="visit-item">${icon("pin", 26)}<h3>Endereço</h3><p>Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP.</p></div>
-        <div class="visit-item">${icon("ticket", 26)}<h3>Entrada gratuita</h3><p>Visitas educativas com monitor podem ser agendadas pelo telefone (19) 3481-9205.</p></div>
+        <div class="visit-item">${icon("clock", 26)}<h3 data-conteudo="visitaHorarioTitulo">${escapeHtml(c.visitaHorarioTitulo)}</h3><p data-conteudo-quebras="visitaHorarioTexto">${escapeHtml(c.visitaHorarioTexto).replace(/\n/g, "<br />")}</p></div>
+        <div class="visit-item">${icon("pin", 26)}<h3 data-conteudo="visitaEnderecoTitulo">${escapeHtml(c.visitaEnderecoTitulo)}</h3><p data-conteudo="visitaEnderecoTexto">${escapeHtml(c.visitaEnderecoTexto)}</p></div>
+        <div class="visit-item">${icon("ticket", 26)}<h3 data-conteudo="visitaEntradaTitulo">${escapeHtml(c.visitaEntradaTitulo)}</h3><p data-conteudo="visitaEntradaTexto">${escapeHtml(c.visitaEntradaTexto)}</p></div>
       </div>
       <iframe class="map-frame" title="Mapa do Museu Municipal Gustavo Teixeira" loading="lazy" src="https://www.google.com/maps?q=Rua%20Joaquim%20Teixeira%20de%20Toledo%2C%20524%20-%20Centro%2C%20S%C3%A3o%20Pedro%2FSP&output=embed"></iframe>
     </section>`);
@@ -335,16 +370,17 @@ function startCarousel(items) {
 }
 
 const LIST_INFO = {
-  exposicoes: ["Exposições", "Mostras em cartaz e temporadas do Museu Municipal Gustavo Teixeira."],
-  "atividades-culturais": ["Atividades Culturais", "Cinema, música, encontros e programação cultural no museu."],
-  oficinas: ["Oficinas", "Oficinas para aprender, criar e conhecer o patrimônio de São Pedro."],
-  noticias: ["Notícias", "Novidades, avisos e bastidores do Museu Municipal Gustavo Teixeira."]
+  exposicoes: ["listaExposicoesTitulo", "listaExposicoesIntro"],
+  "atividades-culturais": ["listaAtividadesTitulo", "listaAtividadesIntro"],
+  oficinas: ["listaOficinasTitulo", "listaOficinasIntro"],
+  noticias: ["listaNoticiasTitulo", "listaNoticiasIntro"]
 };
 
 async function renderList(type, refreshed = false) {
-  const [title, intro] = LIST_INFO[type];
+  const [titleKey, introKey] = LIST_INFO[type];
+  const c = conteudosAtuais();
   const items = publicItems(type, initialItems(type));
-  chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1>${title}</h1><p class="page-intro">${intro}</p>${grid(type, items)}</section>`);
+  chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1 data-conteudo="${titleKey}">${escapeHtml(c[titleKey])}</h1><p class="page-intro" data-conteudo="${introKey}">${escapeHtml(c[introKey])}</p>${grid(type, items)}</section>`);
   if (!refreshed) {
     const remote = publicItems(type, await fetchItems(type));
     if (remote.map((item) => item.slug).join(",") !== items.map((item) => item.slug).join(",")) renderList(type, true);
@@ -353,8 +389,9 @@ async function renderList(type, refreshed = false) {
 
 async function renderDetail(type, refreshed = false) {
   const slug = params.get("slug") || "";
-  if (type === "noticias" && isHistoriaSlug(slug)) {
-    window.location.href = slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
+  if (type === "noticias" && isReservedNoticiaSlug(slug)) {
+    window.location.href = slug === CONTEUDOS_SLUG ? "index.html"
+      : slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
     return;
   }
   const items = initialItems(type);
@@ -631,6 +668,28 @@ async function renderPainel() {
         <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
         <div class="panel-section">
+          <div class="section-header"><h2>Conteúdos do site</h2><a class="more-button" href="editar-conteudos.html">Editar conteúdos</a></div>
+          <div class="panel-list">
+            <div class="panel-item">
+              <div>
+                <strong>Textos das seções</strong>
+                <span>${conteudosItemFromCache() ? "Editado no painel" : "Textos padrão do site"} · página inicial, agendamento, contato e rodapé</span>
+              </div>
+              <div class="panel-actions"><a href="editar-conteudos.html">Editar</a></div>
+            </div>
+            <div class="panel-item">
+              <div>
+                <strong>História do Museu e patrono</strong>
+                <span>História do Museu e História do Gustavo Teixeira</span>
+              </div>
+              <div class="panel-actions">
+                <a href="editar-historia.html?historia=museu">Museu</a>
+                <a href="editar-historia.html?historia=gustavo">Patrono</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-section">
           <div class="section-header"><h2>Histórias</h2></div>
           <div class="panel-list">${Object.entries(HISTORIAS).map(([key, info]) => `
             <div class="panel-item">
@@ -846,6 +905,148 @@ function renderEditarHistoria() {
 }
 
 
+const CONTEUDOS_CAMPOS = [
+  ["Página inicial", [
+    ["homeTitulo", "Título principal"], ["homeSubtitulo", "Subtítulo"],
+    ["homeInfoEntrada", "Info: entrada"], ["homeInfoHorario", "Info: horário"], ["homeInfoLocal", "Info: local"]
+  ]],
+  ["Títulos das seções da página inicial", [
+    ["secaoExposicoesEyebrow", "Exposições: texto pequeno"], ["secaoExposicoesTitulo", "Exposições: título"],
+    ["secaoAtividadesEyebrow", "Atividades: texto pequeno"], ["secaoAtividadesTitulo", "Atividades: título"],
+    ["secaoOficinasEyebrow", "Oficinas: texto pequeno"], ["secaoOficinasTitulo", "Oficinas: título"],
+    ["secaoNoticiasEyebrow", "Notícias: texto pequeno"], ["secaoNoticiasTitulo", "Notícias: título"]
+  ]],
+  ["Sobre o museu", [
+    ["sobreEyebrow", "Texto pequeno"], ["sobreTitulo", "Título"], ["sobreTexto", "Texto (parágrafos separados por linha em branco)", "textarea"]
+  ]],
+  ["Visitação (página inicial)", [
+    ["visitaEyebrow", "Texto pequeno"], ["visitaTitulo", "Título"],
+    ["visitaHorarioTitulo", "Horário: título"], ["visitaHorarioTexto", "Horário: texto", "textarea"],
+    ["visitaEnderecoTitulo", "Endereço: título"], ["visitaEnderecoTexto", "Endereço: texto"],
+    ["visitaEntradaTitulo", "Entrada: título"], ["visitaEntradaTexto", "Entrada: texto", "textarea"]
+  ]],
+  ["Páginas de lista", [
+    ["listaExposicoesTitulo", "Exposições: título"], ["listaExposicoesIntro", "Exposições: introdução", "textarea"],
+    ["listaAtividadesTitulo", "Atividades: título"], ["listaAtividadesIntro", "Atividades: introdução", "textarea"],
+    ["listaOficinasTitulo", "Oficinas: título"], ["listaOficinasIntro", "Oficinas: introdução", "textarea"],
+    ["listaNoticiasTitulo", "Notícias: título"], ["listaNoticiasIntro", "Notícias: introdução", "textarea"]
+  ]],
+  ["Agendar Visita com Grupo", [
+    ["agendarEyebrow", "Texto pequeno"], ["agendarTitulo", "Título"], ["agendarIntro", "Introdução/instruções", "textarea"]
+  ]],
+  ["Contato", [
+    ["contatoEyebrow", "Texto pequeno"], ["contatoTitulo", "Título"], ["contatoIntro", "Introdução", "textarea"],
+    ["contatoEndereco", "Endereço exibido"], ["contatoTelefone", "Telefone exibido"],
+    ["contatoEmail", "E-mail exibido"], ["contatoHorario", "Horário exibido"]
+  ]],
+  ["Rodapé", [
+    ["rodapeDescricao", "Descrição", "textarea"],
+    ["rodapeHorarioTitulo", "Horário: título"], ["rodapeHorarioSemana", "Horário: terça a sexta"], ["rodapeHorarioFimSemana", "Horário: fins de semana"],
+    ["rodapeEnderecoTitulo", "Endereço: título"], ["rodapeEndereco", "Endereço", "textarea"],
+    ["rodapeContatoTitulo", "Contato: título"], ["rodapeTelefone", "Telefone"], ["rodapeEmail", "E-mail"], ["rodapeEntrada", "Entrada"]
+  ]]
+];
+
+function conteudosFormItem(textos) {
+  return {
+    slug: CONTEUDOS_SLUG,
+    title: "Conteúdos do site",
+    description: JSON.stringify({ conteudos: true, textos }),
+    image_url: "",
+    photos: [],
+    duration_text: "",
+    starts_at: null,
+    ends_at: null,
+    author: "",
+    created_at: new Date().toISOString()
+  };
+}
+
+function renderEditarConteudos() {
+  const session = requireAuth();
+  if (!session) return;
+  let current = conteudosAtuais();
+  let dirty = false;
+
+  const draw = () => {
+    chrome(`
+      <section class="page-shell narrow">
+        <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
+        <span class="eyebrow">Área do funcionário · Conteúdos do site</span>
+        <h1>Editar conteúdos do site</h1>
+        <p class="page-intro">Altere os textos fixos das seções e páginas. Ao salvar, o site público é atualizado. A História do Museu e a do patrono Gustavo Teixeira são editadas na seção Histórias do painel.</p>
+        <form class="admin-form" id="conteudosForm">
+          ${CONTEUDOS_CAMPOS.map(([secao, campos]) => `
+            <h2 class="conteudos-secao">${escapeHtml(secao)}</h2>
+            ${campos.map(([key, label, tipo]) => tipo === "textarea"
+              ? `<label>${escapeHtml(label)}<textarea id="conteudo-${key}" rows="4"></textarea></label>`
+              : `<label>${escapeHtml(label)}<input id="conteudo-${key}" /></label>`).join("")}
+          `).join("")}
+          <button class="primary-button submit-button" type="submit" id="conteudosSubmit">Salvar conteúdos ${icon("arrow", 17)}</button>
+          <button class="more-button" type="button" id="conteudosRestore">Restaurar padrão</button>
+          <a class="more-button" href="index.html">Ver página inicial</a>
+          <p class="form-status" id="conteudosStatus" role="status" hidden></p>
+        </form>
+      </section>`);
+
+    CONTEUDOS_CAMPOS.forEach(([, campos]) => campos.forEach(([key]) => {
+      document.getElementById(`conteudo-${key}`).value = current[key] || "";
+    }));
+    const form = document.getElementById("conteudosForm");
+    form.addEventListener("input", () => { dirty = true; });
+    const status = document.getElementById("conteudosStatus");
+    const showStatus = (text) => { status.hidden = false; status.textContent = text; };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = document.getElementById("conteudosSubmit");
+      showStatus("Salvando…");
+      submit.disabled = true;
+      try {
+        const textos = {};
+        CONTEUDOS_CAMPOS.forEach(([, campos]) => campos.forEach(([key]) => {
+          textos[key] = document.getElementById(`conteudo-${key}`).value.trim() || CONTEUDOS_PADRAO[key];
+        }));
+        await saveHistoriaItem(session, conteudosFormItem(textos));
+        current = textos;
+        dirty = false;
+        applyConteudos(textos);
+        showStatus("Conteúdos salvos. O site público já mostra os novos textos.");
+      } catch (error) {
+        showStatus(error.message || "Não foi possível salvar.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    document.getElementById("conteudosRestore").onclick = async () => {
+      if (!window.confirm("Restaurar todos os textos padrão do site?")) return;
+      showStatus("Restaurando padrão…");
+      try {
+        await saveHistoriaItem(session, conteudosFormItem({ ...CONTEUDOS_PADRAO }));
+        current = { ...CONTEUDOS_PADRAO };
+        dirty = false;
+        draw();
+        const restored = document.getElementById("conteudosStatus");
+        restored.hidden = false;
+        restored.textContent = "Textos padrão restaurados.";
+      } catch (error) {
+        showStatus(error.message || "Não foi possível restaurar.");
+      }
+    };
+  };
+
+  draw();
+  fetchItems("noticias").then((items) => {
+    const edited = conteudosFromItem(items.find((item) => item.slug === CONTEUDOS_SLUG));
+    if (edited && !dirty && JSON.stringify(edited) !== JSON.stringify(current)) {
+      current = edited;
+      draw();
+    }
+  }).catch(() => {});
+}
+
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
@@ -853,6 +1054,7 @@ else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
 else if (page === "editar-historia") renderEditarHistoria();
+else if (page === "editar-conteudos") renderEditarConteudos();
 else if (page === "historia-museu") renderHistoriaMuseu();
 else if (page === "historia-gustavo") renderHistoriaGustavo();
 else if (page === "agendar") renderAgendar();

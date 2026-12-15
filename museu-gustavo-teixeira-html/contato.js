@@ -1,15 +1,16 @@
 function renderContato() {
+  const c = conteudosAtuais();
   chrome(`
     <section class="page-shell narrow">
-      <span class="eyebrow story-eyebrow">Contato</span>
-      <h1>Fale com o Museu</h1>
-      <p class="page-intro">Envie sua mensagem pelo formulário e escolha como prefere receber a resposta: presencialmente na sede, por e-mail, telefone ou ligação.</p>
+      <span class="eyebrow story-eyebrow" data-conteudo="contatoEyebrow">${escapeHtml(c.contatoEyebrow)}</span>
+      <h1 data-conteudo="contatoTitulo">${escapeHtml(c.contatoTitulo)}</h1>
+      <p class="page-intro" data-conteudo="contatoIntro">${escapeHtml(c.contatoIntro)}</p>
 
       <div class="contact-info">
-        <p>${icon("pin", 16)} Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP</p>
-        <p>${icon("phone", 16)} (19) 3481-9205</p>
-        <p>${icon("mail", 16)} museugustavoteixeira@saopedro.sp.gov.br</p>
-        <p>${icon("clock", 16)} Terça a sexta, 9h às 17h · Sábados, domingos e feriados, 9h às 13h</p>
+        <p>${icon("pin", 16)} <span data-conteudo="contatoEndereco">${escapeHtml(c.contatoEndereco)}</span></p>
+        <p>${icon("phone", 16)} <span data-conteudo="contatoTelefone">${escapeHtml(c.contatoTelefone)}</span></p>
+        <p>${icon("mail", 16)} <span data-conteudo="contatoEmail">${escapeHtml(c.contatoEmail)}</span></p>
+        <p>${icon("clock", 16)} <span data-conteudo="contatoHorario">${escapeHtml(c.contatoHorario)}</span></p>
       </div>
 
       <form class="admin-form" id="contatoForm">

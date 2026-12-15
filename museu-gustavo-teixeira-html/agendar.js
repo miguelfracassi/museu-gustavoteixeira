@@ -30,11 +30,12 @@ function renderAgendar() {
   let currentMonth = selectedDate ? Number(selectedDate.slice(5, 7)) - 1 : 0;
   let booked = bookingsByDate(initialItems("excursoes").filter((item) => item.slug !== editSlug));
 
+  const c = conteudosAtuais();
   chrome(`
     <section class="page-shell narrow">
-      <span class="eyebrow story-eyebrow">Visitas em grupo</span>
-      <h1>${existing ? "Editar agendamento" : "Agendar Visita com Grupo"}</h1>
-      <p class="page-intro">Preencha os dados da instituição, escola ou grupo. O museu recebe até <strong>duas excursões por dia</strong> e não abre às segundas-feiras.</p>
+      <span class="eyebrow story-eyebrow" data-conteudo="agendarEyebrow">${escapeHtml(c.agendarEyebrow)}</span>
+      <h1${existing ? "" : ' data-conteudo="agendarTitulo"'}>${existing ? "Editar agendamento" : escapeHtml(c.agendarTitulo)}</h1>
+      <p class="page-intro" data-conteudo-html="agendarIntro">${historiaParagraphHtml(c.agendarIntro)}</p>
       <form class="admin-form" id="agendarForm">
         <label>Nome da instituição, escola ou grupo
           <input id="instituicao" required placeholder="Ex.: Escola Municipal..." value="${escapeHtml(existing?.title || "")}" />
