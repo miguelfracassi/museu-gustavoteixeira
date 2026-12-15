@@ -218,8 +218,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.6.1 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 18:58</span>
+          <span>Versão: 1.6.2 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 19:00</span>
         </p>
       </div>
     </footer>`;
@@ -306,7 +306,7 @@ function card(type, item) {
 
 function grid(type, items, limit) {
   const list = limit ? items.slice(0, limit) : items;
-  if (!list.length) return '<p class="empty-state">Nada cadastrado por aqui ainda.</p>';
+  if (!list.length) return '<p class="empty-state">Ops, nada foi configurado aqui!</p>';
   return `<div class="card-grid">${list.map((item) => card(type, item)).join("")}</div>`;
 }
 
