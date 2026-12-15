@@ -1,15 +1,21 @@
+
+function historiaParagraphHtml(text = "") {
+  return escapeHtml(text)
+    .replace(/&lt;(\/?)(em|strong|i|b)&gt;/gi, "<$1$2>");
+}
+
 function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highlight, timeline }) {
   chrome(`
     <article class="story-shell">
-      <span class="eyebrow story-eyebrow">${eyebrow}</span>
-      <h1>${title}</h1>
+      <span class="eyebrow story-eyebrow">${escapeHtml(eyebrow)}</span>
+      <h1>${escapeHtml(title)}</h1>
       <figure class="story-photo">
-        <img src="${image}" alt="${imageAlt}" />
-        ${caption ? `<figcaption>${caption}</figcaption>` : ""}
+        <img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt)}" />
+        ${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""}
       </figure>
       <div class="story-text">
-        ${paragraphs.map((paragraph) => `<p>${paragraph}</p>`).join("")}
-        ${highlight ? `<p class="story-highlight"><strong>${highlight}</strong></p>` : ""}
+        ${paragraphs.map((paragraph) => `<p>${historiaParagraphHtml(paragraph)}</p>`).join("")}
+        ${highlight ? `<p class="story-highlight"><strong>${escapeHtml(highlight)}</strong></p>` : ""}
       </div>
       ${timeline ? `
         <section class="timeline-section">
@@ -18,10 +24,10 @@ function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highl
             ${timeline.map((item) => `
               <div class="timeline-item">
                 <span class="timeline-dot"></span>
-                <span class="timeline-year">${item.year}</span>
+                <span class="timeline-year">${escapeHtml(item.year)}</span>
                 <div class="timeline-card">
-                  <h3>${item.title}</h3>
-                  <p>${item.text}</p>
+                  <h3>${escapeHtml(item.title)}</h3>
+                  <p>${escapeHtml(item.text)}</p>
                 </div>
               </div>`).join("")}
           </div>
@@ -44,8 +50,7 @@ function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highl
   }
 }
 
-function renderHistoriaGustavo() {
-  storyPage({
+const HISTORIA_GUSTAVO_PADRAO = {
     eyebrow: "Histórias",
     title: "História do Gustavo Teixeira",
     image: "images/gustavo-teixeira-busto.webp",
@@ -61,11 +66,9 @@ function renderHistoriaGustavo() {
       "O museu representa, assim, uma homenagem permanente à sua trajetória e à sua contribuição para a cultura. Por meio da preservação de documentos, objetos, registros históricos e elementos relacionados à memória local, a instituição busca manter viva a história de São Pedro e aproximar as novas gerações de personalidades que ajudaram a construir sua identidade."
     ],
     highlight: "Mais do que dar nome a uma instituição, Gustavo Teixeira representa um legado cultural que atravessa gerações. Sua história permanece como parte da memória de São Pedro, reafirmando a importância da literatura, da educação e da preservação do patrimônio histórico para a construção da identidade de um povo."
-  });
-}
+};
 
-function renderHistoriaMuseu() {
-  storyPage({
+const HISTORIA_MUSEU_PADRAO = {
     eyebrow: "Histórias",
     title: "História do Museu",
     image: "images/museu-predio.webp",
@@ -95,5 +98,47 @@ function renderHistoriaMuseu() {
       { year: "2010", title: "Tombamento histórico", text: "O edifício recebe proteção oficial do patrimônio histórico estadual." },
       { year: "2023", title: "Reabertura após Reforma", text: "O espaço passa por modernização, com melhorias de acessibilidade e novas estruturas expositivas." }
     ]
-  });
+};
+
+const HISTORIAS = {
+  museu: { slug: "historia-do-museu", page: "historia-do-museu.html", label: "História do Museu", padrao: HISTORIA_MUSEU_PADRAO },
+  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "História do Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO }
+};
+
+// Mescla um registro editado (tipo "noticias", slug fixo) sobre o padrão.
+function historiaFromItem(item, padrao) {
+  if (!item) return null;
+  let dados = {};
+  try { dados = JSON.parse(item.description || "{}"); } catch { return null; }
+  if (!dados || dados.historia !== true) return null;
+  return {
+    ...padrao,
+    title: item.title || padrao.title,
+    image: item.image_url || padrao.image,
+    caption: typeof dados.caption === "string" ? dados.caption : padrao.caption,
+    paragraphs: Array.isArray(dados.paragraphs) && dados.paragraphs.length ? dados.paragraphs : padrao.paragraphs,
+    highlight: typeof dados.highlight === "string" ? dados.highlight : padrao.highlight,
+    timeline: Array.isArray(dados.timeline) && dados.timeline.length ? dados.timeline : padrao.timeline
+  };
 }
+
+function historiaItemFromCache(key) {
+  const info = HISTORIAS[key];
+  return initialItems("noticias").find((item) => item.slug === info.slug) || null;
+}
+
+async function renderHistoria(key) {
+  const info = HISTORIAS[key];
+  const cached = historiaFromItem(historiaItemFromCache(key), info.padrao);
+  storyPage(cached || info.padrao);
+  document.title = `${(cached || info.padrao).title} | Museu Gustavo Teixeira`;
+  const items = await fetchItems("noticias");
+  const edited = historiaFromItem(items.find((item) => item.slug === info.slug), info.padrao);
+  if (edited && JSON.stringify(edited) !== JSON.stringify(cached || info.padrao)) {
+    storyPage(edited);
+    document.title = `${edited.title} | Museu Gustavo Teixeira`;
+  }
+}
+
+function renderHistoriaMuseu() { renderHistoria("museu"); }
+function renderHistoriaGustavo() { renderHistoria("gustavo"); }

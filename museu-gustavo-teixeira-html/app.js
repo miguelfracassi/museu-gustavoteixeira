@@ -159,8 +159,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.2.5 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 17:22</span>
+          <span>Versão: 1.3.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 17:28</span>
         </p>
       </div>
     </footer>`;
@@ -240,7 +240,7 @@ async function renderHome(refreshed = false) {
   const exposicoes = initialItems("exposicoes");
   const atividades = initialItems("atividades-culturais");
   const oficinas = initialItems("oficinas");
-  const noticias = initialItems("noticias");
+  const noticias = publicItems("noticias", initialItems("noticias"));
 
   chrome(`
     <section class="hero">
@@ -306,7 +306,7 @@ async function renderHome(refreshed = false) {
       fetchItems("exposicoes"), fetchItems("atividades-culturais"), fetchItems("oficinas"), fetchItems("noticias")
     ]);
     const before = [exposicoes, atividades, oficinas, noticias].map((list) => list.map((item) => item.slug).join(",")).join("|");
-    const after = remote.map((list) => list.map((item) => item.slug).join(",")).join("|");
+    const after = remote.map((list, i) => publicItems(["exposicoes","atividades-culturais","oficinas","noticias"][i], list).map((item) => item.slug).join(",")).join("|");
     if (before !== after) renderHome(true);
   }
 }
@@ -343,16 +343,20 @@ const LIST_INFO = {
 
 async function renderList(type, refreshed = false) {
   const [title, intro] = LIST_INFO[type];
-  const items = initialItems(type);
+  const items = publicItems(type, initialItems(type));
   chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1>${title}</h1><p class="page-intro">${intro}</p>${grid(type, items)}</section>`);
   if (!refreshed) {
-    const remote = await fetchItems(type);
+    const remote = publicItems(type, await fetchItems(type));
     if (remote.map((item) => item.slug).join(",") !== items.map((item) => item.slug).join(",")) renderList(type, true);
   }
 }
 
 async function renderDetail(type, refreshed = false) {
   const slug = params.get("slug") || "";
+  if (type === "noticias" && isHistoriaSlug(slug)) {
+    window.location.href = slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
+    return;
+  }
   const items = initialItems(type);
   const item = items.find((entry) => entry.slug === slug);
   if (!item && !refreshed) {
@@ -626,8 +630,22 @@ async function renderPainel() {
         <h1>Painel do funcionário</h1>
         <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
+        <div class="panel-section">
+          <div class="section-header"><h2>Histórias</h2></div>
+          <div class="panel-list">${Object.entries(HISTORIAS).map(([key, info]) => `
+            <div class="panel-item">
+              <div>
+                <strong>${escapeHtml(info.label)}</strong>
+                <span>${historiaItemFromCache(key) ? "Editada no painel" : "Texto padrão do site"}</span>
+              </div>
+              <div class="panel-actions">
+                <a href="${info.page}">Ver</a>
+                <a href="editar-historia.html?historia=${key}">Editar</a>
+              </div>
+            </div>`).join("")}</div>
+        </div>
         ${types.map((type) => {
-          const items = initialItems(type);
+          const items = publicItems(type, initialItems(type));
           return `
             <div class="panel-section">
               <div class="section-header">
@@ -673,12 +691,168 @@ async function renderPainel() {
   draw();
 }
 
+async function saveHistoriaItem(session, item) {
+  const password = session.password || "";
+  const response = await fetch("/api/content?type=noticias", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password, item })
+  }).catch(() => null);
+  const data = response ? await response.json().catch(() => ({})) : {};
+  if (response?.ok) {
+    clearDeleted("noticias", item.slug);
+    saveLocalItem("noticias", data.item?.slug ? { ...item, ...data.item } : item);
+    return;
+  }
+  if (!response || data.code === "SUPABASE_NOT_CONFIGURED") {
+    const verify = await fetch("/api/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    }).catch(() => null);
+    if (!verify?.ok) throw new Error("Sessão expirada ou login não configurado na Vercel. Entre novamente pela área do funcionário.");
+    clearDeleted("noticias", item.slug);
+    saveLocalItem("noticias", item);
+    return;
+  }
+  throw new Error(data.error || "Não foi possível salvar.");
+}
+
+function historiaFormItem(key, content, imageUrl) {
+  return {
+    slug: HISTORIAS[key].slug,
+    title: content.title,
+    description: JSON.stringify({
+      historia: true,
+      caption: content.caption || "",
+      paragraphs: content.paragraphs,
+      highlight: content.highlight || "",
+      timeline: content.timeline || []
+    }),
+    image_url: imageUrl || content.image || "",
+    photos: [],
+    duration_text: "",
+    starts_at: null,
+    ends_at: null,
+    author: "",
+    created_at: new Date().toISOString()
+  };
+}
+
+function renderEditarHistoria() {
+  const session = requireAuth();
+  if (!session) return;
+  const key = params.get("historia") === "gustavo" ? "gustavo" : "museu";
+  const info = HISTORIAS[key];
+  let current = historiaFromItem(historiaItemFromCache(key), info.padrao) || info.padrao;
+  let dirty = false;
+
+  const draw = () => {
+    chrome(`
+      <section class="page-shell narrow">
+        <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
+        <span class="eyebrow">Área do funcionário · Histórias</span>
+        <h1>Editar ${escapeHtml(info.label)}</h1>
+        <p class="page-intro">Altere título, imagem, legenda e texto. Ao salvar, a página pública é atualizada. Parágrafos são separados por uma linha em branco; você pode usar &lt;em&gt; e &lt;strong&gt; para itálico e negrito.</p>
+        <form class="admin-form" id="historiaForm">
+          <label>Título<input id="historiaTitle" required /></label>
+          <label>Imagem<input type="file" id="historiaImage" accept="image/*" /></label>
+          <p class="form-status">Imagem atual: <span id="historiaImageName"></span>. Envie outra só se quiser trocar.</p>
+          <label>Legenda da imagem<input id="historiaCaption" /></label>
+          <label>Texto<textarea id="historiaText" class="historia-textarea" required></textarea></label>
+          ${key === "gustavo" ? '<label>Destaque final<textarea id="historiaHighlight" rows="4"></textarea></label>' : ""}
+          ${key === "museu" ? '<label>Linha do tempo (uma por linha: ano | título | texto)<textarea id="historiaTimeline" rows="7"></textarea></label>' : ""}
+          <button class="primary-button submit-button" type="submit" id="historiaSubmit">Salvar história ${icon("arrow", 17)}</button>
+          <button class="more-button" type="button" id="historiaRestore">Restaurar padrão</button>
+          <a class="more-button" href="${info.page}">Ver página pública</a>
+          <p class="form-status" id="historiaStatus" role="status" hidden></p>
+        </form>
+      </section>`);
+
+    document.getElementById("historiaTitle").value = current.title || "";
+    document.getElementById("historiaCaption").value = current.caption || "";
+    document.getElementById("historiaText").value = (current.paragraphs || []).join("\n\n");
+    document.getElementById("historiaImageName").textContent = current.image || "padrão do site";
+    if (key === "gustavo") document.getElementById("historiaHighlight").value = current.highlight || "";
+    if (key === "museu") {
+      document.getElementById("historiaTimeline").value = (current.timeline || [])
+        .map((item) => `${item.year} | ${item.title} | ${item.text}`).join("\n");
+    }
+    document.getElementById("historiaForm").addEventListener("input", () => { dirty = true; });
+
+    const status = document.getElementById("historiaStatus");
+    const showStatus = (text) => { status.hidden = false; status.textContent = text; };
+
+    document.getElementById("historiaForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = document.getElementById("historiaSubmit");
+      showStatus("Salvando…");
+      submit.disabled = true;
+      try {
+        const paragraphs = document.getElementById("historiaText").value
+          .split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+        if (!paragraphs.length) throw new Error("Escreva pelo menos um parágrafo.");
+        const timeline = key === "museu"
+          ? document.getElementById("historiaTimeline").value.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+              const [year = "", title = "", ...rest] = line.split("|").map((part) => part.trim());
+              return { year, title, text: rest.join(" | ") };
+            }).filter((item) => item.year && item.title)
+          : [];
+        const imageUrl = await fileToDataUrl(document.getElementById("historiaImage").files[0]);
+        const content = {
+          ...current,
+          title: document.getElementById("historiaTitle").value.trim(),
+          caption: document.getElementById("historiaCaption").value.trim(),
+          paragraphs,
+          highlight: key === "gustavo" ? document.getElementById("historiaHighlight").value.trim() : "",
+          timeline
+        };
+        await saveHistoriaItem(session, historiaFormItem(key, content, imageUrl || current.image));
+        current = { ...content, image: imageUrl ? "(nova imagem enviada)" : current.image };
+        dirty = false;
+        showStatus("História salva. A página pública já mostra a nova versão.");
+      } catch (error) {
+        showStatus(error.message || "Não foi possível salvar.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    document.getElementById("historiaRestore").onclick = async () => {
+      if (!window.confirm("Restaurar o texto e a imagem padrão desta história?")) return;
+      showStatus("Restaurando padrão…");
+      try {
+        await saveHistoriaItem(session, historiaFormItem(key, info.padrao, info.padrao.image));
+        current = info.padrao;
+        dirty = false;
+        draw();
+        const restored = document.getElementById("historiaStatus");
+        restored.hidden = false;
+        restored.textContent = "Padrão restaurado.";
+      } catch (error) {
+        showStatus(error.message || "Não foi possível restaurar.");
+      }
+    };
+  };
+
+  draw();
+  fetchItems("noticias").then((items) => {
+    const edited = historiaFromItem(items.find((item) => item.slug === info.slug), info.padrao);
+    if (edited && !dirty && JSON.stringify(edited) !== JSON.stringify(current)) {
+      current = edited;
+      draw();
+    }
+  }).catch(() => {});
+}
+
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
 else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
+else if (page === "editar-historia") renderEditarHistoria();
 else if (page === "historia-museu") renderHistoriaMuseu();
 else if (page === "historia-gustavo") renderHistoriaGustavo();
 else if (page === "agendar") renderAgendar();
