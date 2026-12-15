@@ -218,8 +218,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.6.2 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 19:00</span>
+          <span>Versão: 1.6.3 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 19:03</span>
         </p>
       </div>
     </footer>`;
@@ -400,12 +400,10 @@ function startCarousel(items) {
       <div class="carousel-track">${ordered.map((item) => card("exposicoes", item)).join("")}</div>
       <div class="carousel-controls">
         <button type="button" id="carouselPrev" aria-label="Exposição anterior">‹</button>
-        <div class="carousel-dots">${visible.map((item, dot) => `<button type="button" data-dot="${dot}" aria-label="Ir para ${escapeHtml(item.title)}" class="${dot === index ? "active" : ""}"></button>`).join("")}</div>
         <button type="button" id="carouselNext" aria-label="Próxima exposição">›</button>
       </div>`;
     document.getElementById("carouselPrev").onclick = () => { index = (index - 1 + visible.length) % visible.length; draw(); };
     document.getElementById("carouselNext").onclick = () => { index = (index + 1) % visible.length; draw(); };
-    holder.querySelectorAll("[data-dot]").forEach((button) => { button.onclick = () => { index = Number(button.dataset.dot); draw(); }; });
   };
   draw();
   if (visible.length > 1) window.setInterval(() => { index = (index + 1) % visible.length; draw(); }, 4500);
