@@ -159,8 +159,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.1.6 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 14:39</span>
+          <span>Versão: 1.1.8 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 16:23</span>
         </p>
       </div>
     </footer>`;
@@ -244,7 +244,7 @@ async function renderHome(refreshed = false) {
 
   chrome(`
     <section class="hero">
-      <img class="hero-photo" src="images/museu-fachada.webp" alt="Fachada do Museu Municipal Gustavo Teixeira" />
+      <video class="hero-video" src="images/museu-video.mp4" poster="images/museu-fachada.webp" autoplay muted loop playsinline aria-label="Vídeo aéreo do Museu Municipal Gustavo Teixeira"></video>
       <div class="hero-bar">
         <div>
           <h1>Museu Municipal Gustavo Teixeira</h1>

@@ -1,15 +1,29 @@
 @font-face {
-  font-family: "Tahoma Museu";
-  src: url("fonts/tahoma.ttf") format("truetype");
+  font-family: "Montserrat";
+  src: url("fonts/Montserrat-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Tahoma Museu";
-  src: url("fonts/tahomabd.ttf") format("truetype");
+  font-family: "Montserrat";
+  src: url("fonts/Montserrat-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("fonts/Montserrat-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("fonts/Montserrat-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -30,7 +44,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Tahoma Museu", Tahoma, Arial, Helvetica, sans-serif;
+  font-family: "Montserrat", Arial, Helvetica, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -75,7 +89,7 @@ h1, h2, h3 { font-weight: 700; color: #222; }
 .menu-button { display: none; margin-left: auto; border: 0; background: transparent; color: #333; cursor: pointer; padding: 8px; }
 
 .hero { background: #fff; }
-.hero-photo { width: 100%; height: min(460px, 52vw); min-height: 260px; object-fit: cover; object-position: center 42%; }
+.hero-video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #000; display: block; }
 .hero-bar {
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
