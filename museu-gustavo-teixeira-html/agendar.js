@@ -21,8 +21,7 @@ function bookingsByDate(items) {
 function renderAgendar() {
   const editSlug = params.get("edit") || "";
   let existing = editSlug ? initialItems("excursoes").find((item) => item.slug === editSlug) : null;
-  if (editSlug && !getSession()) {
-    requireAuth();
+  if (editSlug && !requireAuth("admin")) {
     return;
   }
   const details = existing ? excursionDetails(existing) : {};
@@ -266,7 +265,7 @@ function renderAgendar() {
       const response = await fetch("/api/content?type=excursoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: session?.password || "", item: pendingItem })
+        body: JSON.stringify({ password: session && !isSecretaria(session) ? session.password || "" : "", item: pendingItem })
       }).catch(() => null);
       // Sem Supabase/login de funcionário, o agendamento fica salvo neste navegador
       // e a confirmação segue pelo WhatsApp do museu.
@@ -290,6 +289,7 @@ function renderAgendados() {
   const draw = () => {
     const items = initialItems("excursoes").sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
     const session = getSession();
+    const canManage = Boolean(session) && !isSecretaria(session);
     chrome(`
       <section class="page-shell bw-page">
         <span class="eyebrow story-eyebrow">Agendados</span>
@@ -315,14 +315,14 @@ function renderAgendados() {
                 ${details.observacoes ? `<span>Observações: ${escapeHtml(details.observacoes)}</span>` : ""}` : ""}
               </div>
               <div class="bw-actions">
-                ${session ? `
+                ${canManage ? `
                   <a href="agendar.html?edit=${encodeURIComponent(item.slug)}">Editar</a>
                   <button type="button" data-cancel-slug="${escapeHtml(item.slug)}">Cancelar</button>
-                ` : `<a href="bemvindo-funcionario.html?next=excursoes-agendadas.html">Ver informações</a>`}
+                ` : session ? "" : `<a href="bemvindo-funcionario.html?next=excursoes-agendadas.html">Ver informações</a>`}
               </div>
             </article>`;
         }).join("")}</div>` : '<p class="empty-state">Nenhuma excursão agendada ainda.</p>'}
-        ${session ? "" : '<p class="bw-note">Informações completas, edição e cancelamento ficam na área do funcionário.</p>'}
+        ${session ? "" : '<p class="bw-note">Informações completas ficam na área do funcionário.</p>'}
       </section>`);
 
     document.querySelectorAll("[data-cancel-slug]").forEach((button) => {

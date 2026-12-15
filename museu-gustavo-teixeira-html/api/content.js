@@ -1,3 +1,5 @@
+import { roleForPassword } from "./_auth.js";
+
 const TABLES = {
   exposicoes: "exposicoes",
   "atividades-culturais": "atividades_culturais",
@@ -42,8 +44,13 @@ export default async function handler(request, response) {
   const { url, serviceKey, anonKey, configured } = supabaseConfig();
 
   if (request.method === "GET") {
-    // Mensagens de contato têm dados pessoais: só o funcionário logado lê.
-    if (type === "contatos" && request.headers["x-admin-password"] !== process.env.ADMIN_PASSWORD) {
+    const role = roleForPassword(request.headers["x-admin-password"]);
+    // Secretária só lê solicitações de contato e agendamento.
+    if (role === "secretaria" && type !== "contatos" && type !== "excursoes") {
+      return response.status(403).json({ error: "Acesso não permitido para este perfil.", items: [] });
+    }
+    // Mensagens de contato têm dados pessoais: só funcionário logado (admin ou secretária) lê.
+    if (type === "contatos" && !role) {
       return response.status(401).json({ error: "Acesso restrito ao funcionário.", items: [] });
     }
     if (!configured) return response.status(200).json({ items: [], configured: false });
@@ -56,7 +63,11 @@ export default async function handler(request, response) {
 
   if (request.method === "DELETE") {
     const { password } = request.body || {};
-    if (!process.env.ADMIN_PASSWORD || password !== process.env.ADMIN_PASSWORD) {
+    const role = roleForPassword(password);
+    if (role === "secretaria") {
+      return response.status(403).json({ error: "Acesso somente leitura para este perfil." });
+    }
+    if (role !== "admin") {
       return response.status(401).json({ error: "Senha incorreta ou ADMIN_PASSWORD não configurada." });
     }
     if (!configured) return response.status(200).json({ ok: true, localOnly: true });
@@ -75,7 +86,11 @@ export default async function handler(request, response) {
   // Agendamento de grupo e contato são formulários públicos: qualquer visitante envia,
   // mas sem senha de funcionário só dá para criar um registro novo, nunca editar outro.
   const publicForm = type === "excursoes" || type === "contatos";
-  const isAdmin = Boolean(process.env.ADMIN_PASSWORD) && password === process.env.ADMIN_PASSWORD;
+  const role = roleForPassword(password);
+  if (role === "secretaria") {
+    return response.status(403).json({ error: "Acesso somente leitura para este perfil." });
+  }
+  const isAdmin = role === "admin";
   if (!publicForm && !isAdmin) {
     return response.status(401).json({ error: "Senha incorreta ou ADMIN_PASSWORD não configurada." });
   }

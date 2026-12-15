@@ -69,11 +69,20 @@ function getSession() {
   }
 }
 
-function requireAuth() {
+function isSecretaria(session) {
+  return session?.role === "secretaria";
+}
+
+function requireAuth(requiredRole) {
   const session = getSession();
   if (!session?.email) {
     const next = encodeURIComponent(window.location.pathname.split("/").pop() + window.location.search);
     window.location.href = `bemvindo-funcionario.html?next=${next}`;
+    return null;
+  }
+  // Sessões antigas sem role são do admin. Secretária não entra em telas de edição.
+  if (requiredRole === "admin" && isSecretaria(session)) {
+    window.location.href = "painel-funcionario.html";
     return null;
   }
   return session;
@@ -194,8 +203,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.4.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 17:32</span>
+          <span>Versão: 1.5.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 17:36</span>
         </p>
       </div>
     </footer>`;
@@ -449,7 +458,7 @@ const FORM_INFO = {
 };
 
 function renderForm(type) {
-  const session = requireAuth();
+  const session = requireAuth("admin");
   if (!session) return;
   const editSlug = params.get("edit") || "";
   const existing = editSlug ? initialItems(type).find((item) => item.slug === editSlug) : null;
@@ -638,8 +647,10 @@ function renderLogin() {
       const local = window.MUSEU_ACESSO_LOCAL;
       const localOk = local && email === local.email && password === local.password;
       if (!response?.ok && !localOk) throw new Error(data.error || "E-mail ou senha incorretos.");
-      window.sessionStorage.setItem("museu-funcionario", JSON.stringify({ email, password }));
-      window.location.href = next;
+      const role = response?.ok ? (data.role || "admin") : "admin";
+      const nome = response?.ok ? (data.nome || "Funcionário") : "Funcionário";
+      window.sessionStorage.setItem("museu-funcionario", JSON.stringify({ email, password, role, nome }));
+      window.location.href = role === "secretaria" ? "painel-funcionario.html" : next;
     } catch (error) {
       status.textContent = error.message || "Não foi possível entrar.";
       button.disabled = false;
@@ -656,9 +667,69 @@ const REGISTER_PAGES = {
   contatos: "contato.html"
 };
 
+
+const REQUEST_LABELS = {
+  nome: "Nome", email: "E-mail", telefone: "Telefone/WhatsApp", assunto: "Assunto",
+  mensagem: "Mensagem", resposta: "Responder", municipio: "Município", uf: "UF",
+  responsavel: "Responsável", horario: "Horário pretendido", visitantes: "Visitantes",
+  acompanhantes: "Professores/acompanhantes", faixaEtaria: "Faixa etária",
+  anoEscolar: "Ano escolar", modalidade: "Modalidade", acessibilidade: "Acessibilidade",
+  objetivo: "Objetivo da visita", observacoes: "Observações"
+};
+
+function requestDetailsHtml(item, type) {
+  let details = {};
+  try { details = JSON.parse(item.description || "{}"); } catch { details = {}; }
+  const lines = [];
+  if (type === "excursoes" && item.starts_at) lines.push(["Data pretendida", formatDate(item.starts_at)]);
+  if (item.created_at) lines.push(["Recebido em", formatDate(item.created_at)]);
+  Object.entries(details).forEach(([key, value]) => {
+    if (value === "" || value === null || value === undefined) return;
+    lines.push([REQUEST_LABELS[key] || key, String(value)]);
+  });
+  if (!lines.length && item.description) lines.push(["Detalhes", plainText(item.description)]);
+  return lines.map(([label, value]) => `<span><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</span>`).join("");
+}
+
+async function renderPainelSecretaria(session) {
+  const types = ["excursoes", "contatos"];
+  const draw = () => {
+    chrome(`
+      <section class="page-shell">
+        <span class="eyebrow">Área do funcionário</span>
+        <h1>Bem vindo(a), Secretária GT</h1>
+        <p class="page-intro">Aqui você vê as solicitações de agendamento e as mensagens de contato recebidas pelo site. Você entrou como ${escapeHtml(session.email)}.</p>
+        <button class="more-button" type="button" id="logoutButton">Sair</button>
+        ${types.map((type) => {
+          const items = initialItems(type);
+          return `
+            <div class="panel-section">
+              <div class="section-header"><h2>${TYPES[type].label}</h2></div>
+              ${items.length ? `<div class="panel-list">${items.map((item) => `
+                <div class="panel-item">
+                  <div>
+                    <strong>${escapeHtml(item.title)}</strong>
+                    <span>${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
+                    <div class="request-details">${requestDetailsHtml(item, type)}</div>
+                  </div>
+                </div>`).join("")}</div>` : '<p class="empty-state">Nenhuma solicitação ainda.</p>'}
+            </div>`;
+        }).join("")}
+      </section>`);
+    document.getElementById("logoutButton").onclick = () => {
+      window.sessionStorage.removeItem("museu-funcionario");
+      window.location.href = "bemvindo-funcionario.html";
+    };
+  };
+  draw();
+  await Promise.all(types.map((type) => fetchItems(type)));
+  draw();
+}
+
 async function renderPainel() {
   const session = requireAuth();
   if (!session) return;
+  if (isSecretaria(session)) return renderPainelSecretaria(session);
   const types = Object.keys(TYPES);
   const draw = () => {
     chrome(`
@@ -799,7 +870,7 @@ function historiaFormItem(key, content, imageUrl) {
 }
 
 function renderEditarHistoria() {
-  const session = requireAuth();
+  const session = requireAuth("admin");
   if (!session) return;
   const key = params.get("historia") === "gustavo" ? "gustavo" : "museu";
   const info = HISTORIAS[key];
@@ -963,7 +1034,7 @@ function conteudosFormItem(textos) {
 }
 
 function renderEditarConteudos() {
-  const session = requireAuth();
+  const session = requireAuth("admin");
   if (!session) return;
   let current = conteudosAtuais();
   let dirty = false;

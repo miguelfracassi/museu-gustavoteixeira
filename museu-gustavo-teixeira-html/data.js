@@ -167,7 +167,7 @@ async function fetchItems(type) {
     const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
       cache: "no-store",
       signal: controller.signal,
-      headers: sessionPassword ? { "x-admin-password": sessionPassword } : {}
+      headers: sessionPassword && (type === "contatos" || type === "excursoes") ? { "x-admin-password": sessionPassword } : {}
     });
     clearTimeout(timer);
     if (response.ok) {
