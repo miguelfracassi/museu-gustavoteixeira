@@ -149,7 +149,7 @@ function galeriaFromItem(item) {
   try { dados = JSON.parse(item.description || "{}"); } catch { return null; }
   if (!dados || dados.galeria !== true || !Array.isArray(dados.lista)) return null;
   return dados.lista.filter((foto) => foto && foto.id && foto.foto)
-    .map((foto) => ({ id: String(foto.id), foto: String(foto.foto), legenda: String(foto.legenda || "") }));
+    .map((foto) => ({ id: String(foto.id), foto: String(foto.foto), legenda: String(foto.legenda || ""), creditos: String(foto.creditos || "") }));
 }
 
 function galeriaAtuais() {

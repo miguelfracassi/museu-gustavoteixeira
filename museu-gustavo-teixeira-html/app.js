@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.17.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 10:29</span>
+          <span>Versão: 1.18.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 10:36</span>
         </p>
       </div>
     </footer>`;
@@ -896,14 +896,21 @@ async function renderPainel() {
           <div class="section-header"><h2>Galeria de fotos</h2><a class="more-button" href="galeria-de-fotos.html">Ver galeria</a></div>
           <form id="galeriaForm" class="galeria-form">
             <label>Foto<input type="file" id="galeriaArquivo" accept="image/*" required /></label>
-            <label>Legenda<input type="text" id="galeriaLegenda" maxlength="120" placeholder="Ex.: Fachada do museu" /></label>
+            <label>Nome da foto<input type="text" id="galeriaLegenda" maxlength="120" placeholder="Ex.: Fachada do museu" /></label>
+            <label>Créditos<input type="text" id="galeriaCreditos" maxlength="120" placeholder="Ex.: Foto: nome do fotógrafo" /></label>
             <button class="more-button" type="submit" id="galeriaSubmit">+ Adicionar foto</button>
             <p class="form-status" id="galeriaStatus" hidden></p>
           </form>
           ${galeriaAtuais().length ? `<div class="panel-list">${galeriaAtuais().map((foto) => `
             <div class="panel-item">
-              <div class="galeria-panel-item"><img src="${escapeHtml(foto.foto)}" alt="" loading="lazy" /><div><strong>${escapeHtml(foto.legenda || "Foto sem legenda")}</strong></div></div>
-              <div class="panel-actions"><button type="button" data-galeria-excluir="${escapeHtml(foto.id)}">Excluir</button></div>
+              <div class="galeria-panel-item"><img src="${escapeHtml(foto.foto)}" alt="" loading="lazy" /><div><strong>${escapeHtml(foto.legenda || "Foto sem nome")}</strong>${foto.creditos ? `<span class="galeria-panel-creditos">${escapeHtml(foto.creditos)}</span>` : ""}</div></div>
+              <div class="panel-actions"><button type="button" data-galeria-editar="${escapeHtml(foto.id)}">Editar</button><button type="button" data-galeria-excluir="${escapeHtml(foto.id)}">Excluir</button></div>
+              <form class="galeria-editar-form" data-galeria-editar-form="${escapeHtml(foto.id)}" hidden>
+                <label>Nome da foto<input type="text" name="legenda" maxlength="120" value="${escapeHtml(foto.legenda || "")}" /></label>
+                <label>Créditos<input type="text" name="creditos" maxlength="120" placeholder="Ex.: Foto: nome do fotógrafo" value="${escapeHtml(foto.creditos || "")}" /></label>
+                <button class="more-button" type="submit">Salvar</button>
+                <button type="button" data-galeria-cancelar>Cancelar</button>
+              </form>
             </div>`).join("")}</div>` : '<p class="empty-state">Nenhuma foto na galeria ainda.</p>'}
         </div>
         ${types.map((type) => {
@@ -972,6 +979,29 @@ async function renderPainel() {
         draw();
       };
     });
+    document.querySelectorAll("[data-galeria-editar]").forEach((button) => {
+      button.onclick = () => {
+        const form = document.querySelector(`[data-galeria-editar-form="${CSS.escape(button.dataset.galeriaEditar)}"]`);
+        if (form) { form.hidden = !form.hidden; if (!form.hidden) form.querySelector("input")?.focus(); }
+      };
+    });
+    document.querySelectorAll("[data-galeria-cancelar]").forEach((button) => {
+      button.onclick = () => { button.closest("form").hidden = true; };
+    });
+    document.querySelectorAll("[data-galeria-editar-form]").forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const id = form.dataset.galeriaEditarForm;
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        try {
+          await salvarGaleria(session, galeriaAtuais().map((foto) => foto.id === id
+            ? { ...foto, legenda: form.legenda.value.trim(), creditos: form.creditos.value.trim() }
+            : foto));
+        } catch { window.alert("Não foi possível salvar. Tente de novo."); }
+        draw();
+      });
+    });
     document.querySelectorAll("[data-galeria-excluir]").forEach((button) => {
       button.onclick = async () => {
         if (!window.confirm("Excluir esta foto da galeria?")) return;
@@ -994,7 +1024,8 @@ async function renderPainel() {
         const foto = {
           id: `foto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
           foto: await fileToDataUrl(arquivo),
-          legenda: document.getElementById("galeriaLegenda").value.trim()
+          legenda: document.getElementById("galeriaLegenda").value.trim(),
+          creditos: document.getElementById("galeriaCreditos").value.trim()
         };
         await salvarGaleria(session, [...galeriaAtuais(), foto]);
         draw();
@@ -1572,12 +1603,18 @@ function renderEditarPopup() {
 
 
 // ---- Galeria de fotos ----
+function galeriaOverlayHtml(foto) {
+  if (!foto.legenda && !foto.creditos) return "";
+  return `<span class="galeria-foto-info">${foto.legenda ? `<strong>${escapeHtml(foto.legenda)}</strong>` : ""}${foto.creditos ? `<small>${escapeHtml(foto.creditos)}</small>` : ""}</span>`;
+}
+
 function galeriaHomeHtml() {
   const fotos = galeriaAtuais();
   if (!fotos.length) return "";
   const faixa = (copia) => fotos.map((foto) => `
     <a class="galeria-faixa-foto${copia ? " galeria-faixa-copia" : ""}" href="galeria-de-fotos.html"${copia ? ' aria-hidden="true" tabindex="-1"' : ""}>
       <img src="${escapeHtml(foto.foto)}" alt="${copia ? "" : escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />
+      ${galeriaOverlayHtml(foto)}
     </a>`).join("");
   return `
     <section class="section galeria-home">
@@ -1640,7 +1677,7 @@ async function renderGaleria(refreshed = false) {
       ${fotos.length ? `<div class="galeria-grid">${fotos.map((foto, i) => `
         <button type="button" class="galeria-item" data-galeria-abrir="${i}" aria-label="Ampliar foto: ${escapeHtml(foto.legenda || "Foto do museu")}">
           <img src="${escapeHtml(foto.foto)}" alt="${escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />
-          ${foto.legenda ? `<span>${escapeHtml(foto.legenda)}</span>` : ""}
+          ${galeriaOverlayHtml(foto)}
         </button>`).join("")}</div>` : '<p class="empty-state">Ops, nada foi configurado aqui!</p>'}
     </section>`);
   document.querySelectorAll("[data-galeria-abrir]").forEach((button) => {
@@ -1680,8 +1717,8 @@ function abrirFotoGaleria(fotos, indice) {
     const foto = fotos[atual];
     img.src = foto.foto;
     img.alt = foto.legenda || "Foto do museu";
-    legenda.textContent = foto.legenda || "";
-    legenda.hidden = !foto.legenda;
+    legenda.innerHTML = `${foto.legenda ? `<strong>${escapeHtml(foto.legenda)}</strong>` : ""}${foto.creditos ? `<small>${escapeHtml(foto.creditos)}</small>` : ""}`;
+    legenda.hidden = !foto.legenda && !foto.creditos;
   };
   const fechar = () => {
     overlay.remove();
