@@ -225,8 +225,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.10.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 21:43</span>
+          <span>Versão: 1.11.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 21:58</span>
         </p>
       </div>
     </footer>`;
@@ -323,7 +323,6 @@ function sectionHeader(eyebrow, title, href, eyebrowKey = "", titleKey = "") {
 
 async function renderHome(refreshed = false) {
   const exposicoes = initialItems("exposicoes");
-  const atividades = initialItems("atividades-culturais");
   const oficinas = initialItems("oficinas");
   const noticias = publicItems("noticias", initialItems("noticias"));
   const c = conteudosAtuais();
@@ -350,8 +349,14 @@ async function renderHome(refreshed = false) {
     </section>
 
     <section class="section dark-band">
-      ${sectionHeader(c.secaoAtividadesEyebrow, c.secaoAtividadesTitulo, "atividades-culturais.html", "secaoAtividadesEyebrow", "secaoAtividadesTitulo")}
-      ${grid("atividades-culturais", atividades, 3)}
+      ${sectionHeader(c.secaoAtividadesEyebrow, c.secaoAtividadesTitulo, "exposicoes/longa-duracao", "secaoAtividadesEyebrow", "secaoAtividadesTitulo")}
+      <p class="longa-home-texto" data-conteudo="secaoLongaTexto">${escapeHtml(c.secaoLongaTexto)}</p>
+      <div class="longa-home-fotos" aria-label="Fotos da exposição Percorrer São Pedro">
+        <div class="longa-home-track">
+          ${[1, 2, 3, 4].map((n) => `<a class="longa-home-foto" href="exposicoes/longa-duracao"><img src="images/longa-duracao-${n}.webp" alt="Foto ${n} da exposição de longa duração" loading="lazy" /></a>`).join("")}
+          ${[1, 2, 3, 4].map((n) => `<a class="longa-home-foto longa-home-foto-copia" href="exposicoes/longa-duracao" aria-hidden="true" tabindex="-1"><img src="images/longa-duracao-${n}.webp" alt="" loading="lazy" /></a>`).join("")}
+        </div>
+      </div>
       <div style="height:54px"></div>
       ${sectionHeader(c.secaoOficinasEyebrow, c.secaoOficinasTitulo, "oficinas.html", "secaoOficinasEyebrow", "secaoOficinasTitulo")}
       ${grid("oficinas", oficinas, 3)}
@@ -387,10 +392,10 @@ async function renderHome(refreshed = false) {
   if (window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView();
   if (!refreshed) {
     const remote = await Promise.all([
-      fetchItems("exposicoes"), fetchItems("atividades-culturais"), fetchItems("oficinas"), fetchItems("noticias")
+      fetchItems("exposicoes"), fetchItems("oficinas"), fetchItems("noticias")
     ]);
-    const before = [exposicoes, atividades, oficinas, noticias].map((list) => list.map((item) => item.slug).join(",")).join("|");
-    const after = remote.map((list, i) => publicItems(["exposicoes","atividades-culturais","oficinas","noticias"][i], list).map((item) => item.slug).join(",")).join("|");
+    const before = [exposicoes, oficinas, noticias].map((list) => list.map((item) => item.slug).join(",")).join("|");
+    const after = remote.map((list, i) => publicItems(["exposicoes","oficinas","noticias"][i], list).map((item) => item.slug).join(",")).join("|");
     if (before !== after) renderHome(true);
   }
 }
@@ -1066,7 +1071,8 @@ const CONTEUDOS_CAMPOS = [
   ]],
   ["Títulos das seções da página inicial", [
     ["secaoExposicoesEyebrow", "Exposições: texto pequeno"], ["secaoExposicoesTitulo", "Exposições: título"],
-    ["secaoAtividadesEyebrow", "Atividades: texto pequeno"], ["secaoAtividadesTitulo", "Atividades: título"],
+    ["secaoAtividadesEyebrow", "Longa duração: texto pequeno"], ["secaoAtividadesTitulo", "Longa duração: título"],
+    ["secaoLongaTexto", "Longa duração: texto da seção vermelha", "textarea"],
     ["secaoOficinasEyebrow", "Oficinas: texto pequeno"], ["secaoOficinasTitulo", "Oficinas: título"],
     ["secaoNoticiasEyebrow", "Notícias: texto pequeno"], ["secaoNoticiasTitulo", "Notícias: título"]
   ]],

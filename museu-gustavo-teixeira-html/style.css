@@ -111,6 +111,17 @@ h1, h2, h3 { font-family: "Roboto", Arial, Helvetica, sans-serif; font-weight: 7
 .dark-band .more-button { color: #fff; border-color: #fff; }
 .more-button:hover { background: var(--red); color: #fff; }
 
+/* Seção Exposição de Longa Duração na home: texto + fotos pequenas lado a lado */
+.longa-home-texto { max-width: 920px; margin: 0 0 20px; color: #fff; font-size: 18px; line-height: 1.65; }
+.longa-home-fotos { overflow: hidden; }
+.longa-home-track { display: flex; gap: 14px; }
+.longa-home-foto { flex: 1 1 0; min-width: 0; display: block; border-radius: 3px; overflow: hidden; }
+.longa-home-foto img { width: 100%; height: 165px; object-fit: cover; display: block; transition: transform .35s ease; }
+.longa-home-foto:hover img { transform: scale(1.04); }
+.longa-home-foto-copia { display: none; }
+@keyframes longa-home-loop { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .longa-home-track { animation: none; } }
+
 .card-grid, .carousel-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .content-card { position: relative; overflow: hidden; border-radius: 3px; background: #222; }
 .card-media { position: relative; display: block; }
@@ -700,6 +711,12 @@ body.menu-open { overflow: hidden; }
 
   .section { width: calc(100% - 24px); padding: 30px 0 4px; }
   .section.dark-band { margin-top: 32px; padding: 30px 12px 36px; }
+  .longa-home-texto { font-size: 16px; margin-bottom: 16px; }
+  .longa-home-fotos { margin: 0 -12px; }
+  .longa-home-track { width: max-content; gap: 10px; padding: 0 5px; animation: longa-home-loop 22s linear infinite; }
+  .longa-home-foto { flex: 0 0 auto; width: min(62vw, 250px); }
+  .longa-home-foto img { height: 150px; }
+  .longa-home-foto-copia { display: block; }
   .section-header { margin-bottom: 14px; }
   .section-header h2 { font-size: 18px; }
   .card-grid, .carousel-track { grid-template-columns: 1fr; gap: 12px; }

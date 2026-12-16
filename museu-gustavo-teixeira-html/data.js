@@ -35,8 +35,9 @@ const CONTEUDOS_PADRAO = {
   homeInfoLocal: "Centro de São Pedro/SP",
   secaoExposicoesEyebrow: "Em cartaz",
   secaoExposicoesTitulo: "Exposições",
-  secaoAtividadesEyebrow: "Programação",
-  secaoAtividadesTitulo: "Atividades Culturais",
+  secaoAtividadesEyebrow: "Percorrer São Pedro",
+  secaoAtividadesTitulo: "Exposição de Longa Duração",
+  secaoLongaTexto: "A exposição “Percorrer São Pedro” convida os visitantes a conhecer a história e a identidade do município por meio de sete núcleos temáticos. Com fotografias, documentos, objetos históricos e registros culturais, o percurso apresenta as transformações da cidade ao longo dos anos, valorizando seu patrimônio, suas memórias e as histórias que ajudam a construir a identidade são-pedrense.",
   secaoOficinasEyebrow: "Aprenda no museu",
   secaoOficinasTitulo: "Oficinas",
   secaoNoticiasEyebrow: "Fique por dentro",
@@ -92,6 +93,10 @@ function conteudosFromItem(item) {
     if (typeof dados.textos[key] === "string" && dados.textos[key].trim()) merged[key] = dados.textos[key];
   });
   if (merged.agendarTitulo === "Agendar Visita com Grupo") merged.agendarTitulo = CONTEUDOS_PADRAO.agendarTitulo;
+  // A seção vermelha da home virou Exposição de Longa Duração (1.11.0):
+  // migra os textos antigos salvos, sem apagar edições personalizadas.
+  if (merged.secaoAtividadesEyebrow === "Programação") merged.secaoAtividadesEyebrow = CONTEUDOS_PADRAO.secaoAtividadesEyebrow;
+  if (["Atividades Culturais", "Atividades culturais"].includes(merged.secaoAtividadesTitulo)) merged.secaoAtividadesTitulo = CONTEUDOS_PADRAO.secaoAtividadesTitulo;
   return merged;
 }
 
