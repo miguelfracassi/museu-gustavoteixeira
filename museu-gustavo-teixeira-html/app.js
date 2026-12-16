@@ -147,6 +147,83 @@ function refreshConteudos() {
   }).catch(() => {});
 }
 
+function abrirSsoGt() {
+  if (document.querySelector(".sso-gt-overlay")) return;
+  const overlay = document.createElement("div");
+  overlay.className = "popup-overlay sso-gt-overlay";
+  overlay.innerHTML = `
+    <div class="popup-box sso-gt-box" role="dialog" aria-modal="true" aria-label="SSO GT">
+      <button class="popup-close" type="button" aria-label="Fechar">×</button>
+      <h2 class="popup-title">SSO GT</h2>
+      <p class="sso-gt-texto">Digite o código de cinco dígitos para continuar.</p>
+      <form class="sso-gt-form">
+        <div class="sso-gt-caixas">
+          ${[0, 1, 2, 3, 4].map((i) => `<input type="text" inputmode="numeric" autocomplete="${i === 0 ? "one-time-code" : "off"}" maxlength="1" aria-label="Dígito ${i + 1} do código" />`).join("")}
+        </div>
+        <p class="sso-gt-erro" role="alert" hidden></p>
+        <button class="primary-button sso-gt-confirmar" type="submit">Confirmar</button>
+      </form>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.body.classList.add("popup-open");
+  const fechar = () => { overlay.remove(); document.body.classList.remove("popup-open"); };
+  overlay.querySelector(".popup-close").addEventListener("click", fechar);
+  overlay.addEventListener("click", (event) => { if (event.target === overlay) fechar(); });
+  overlay.addEventListener("keydown", (event) => { if (event.key === "Escape") fechar(); });
+  const caixas = [...overlay.querySelectorAll(".sso-gt-caixas input")];
+  caixas.forEach((caixa, i) => {
+    caixa.addEventListener("input", () => {
+      caixa.value = caixa.value.replace(/\D/g, "").slice(-1);
+      if (caixa.value && caixas[i + 1]) caixas[i + 1].focus();
+    });
+    caixa.addEventListener("keydown", (event) => {
+      if (event.key === "Backspace" && !caixa.value && caixas[i - 1]) caixas[i - 1].focus();
+    });
+    caixa.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const digitos = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 5);
+      digitos.split("").forEach((d, j) => { if (caixas[j]) caixas[j].value = d; });
+      caixas[Math.min(digitos.length, 4)]?.focus();
+    });
+  });
+  caixas[0].focus();
+  overlay.querySelector(".sso-gt-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const erro = overlay.querySelector(".sso-gt-erro");
+    const confirmar = overlay.querySelector(".sso-gt-confirmar");
+    const code = caixas.map((caixa) => caixa.value).join("");
+    if (code.length < 5) {
+      erro.textContent = "Digite os cinco dígitos do código.";
+      erro.hidden = false;
+      return;
+    }
+    confirmar.disabled = true;
+    erro.hidden = true;
+    try {
+      const response = await fetch("/api/sso-gt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Código incorreto.");
+      overlay.querySelector(".sso-gt-box").innerHTML = `
+        <button class="popup-close" type="button" aria-label="Fechar">×</button>
+        <h2 class="popup-title">SSO GT</h2>
+        <p class="sso-gt-texto">Código confirmado.</p>
+        <a class="primary-button sso-gt-acessar" href="painel-funcionario.html">Acessar Painel do Funcionário</a>`;
+      overlay.querySelector(".popup-close").addEventListener("click", fechar);
+      overlay.querySelector(".sso-gt-acessar").focus();
+    } catch (error) {
+      erro.textContent = error.message || "Código incorreto.";
+      erro.hidden = false;
+      confirmar.disabled = false;
+      caixas.forEach((caixa) => { caixa.value = ""; });
+      caixas[0].focus();
+    }
+  });
+}
+
 function chrome(content) {
   const status = museumStatus();
   const c = conteudosAtuais();
@@ -243,6 +320,7 @@ function chrome(content) {
           <a href="privacidade.html">Política de Privacidade</a>
           <a href="termos.html">Termos de Uso</a>
           <a href="https://ti.museugustavoteixeira.com.br" target="_blank" rel="noopener noreferrer">Departamento da Tecnologia da Informação do Museu (TI)</a>
+          <button type="button" class="sso-gt-button" id="ssoGtButton">SSO GT</button>
         </nav>
         <p class="footer-credit">
           Programado por
@@ -250,8 +328,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.23.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 17:22</span>
+          <span>Versão: 1.24.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 17:31</span>
         </p>
       </div>
     </footer>`;
@@ -268,6 +346,7 @@ function chrome(content) {
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".status-wrap")) document.querySelector(".status-wrap")?.classList.remove("open");
   });
+  document.getElementById("ssoGtButton")?.addEventListener("click", abrirSsoGt);
   document.getElementById("menuButton")?.addEventListener("click", openMenu);
   document.getElementById("menuClose")?.addEventListener("click", closeMenu);
   overlay?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));

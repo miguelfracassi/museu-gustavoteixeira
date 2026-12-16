@@ -885,6 +885,19 @@ body.menu-open { overflow: hidden; }
 }
 .footer-legal a { color: rgba(255,255,255,.85); text-decoration: none; }
 .footer-legal a:hover { color: #ff5964; text-decoration: underline; }
+.sso-gt-button { padding: 0; border: 0; background: none; color: rgba(255,255,255,.85); font: inherit; cursor: pointer; }
+.sso-gt-button:hover { color: #ff5964; text-decoration: underline; }
+.sso-gt-box { width: min(420px, 100%); }
+.sso-gt-texto { margin: 0 0 18px; color: #555; font-size: 17px; }
+.sso-gt-caixas { display: flex; justify-content: center; gap: 10px; margin: 0 0 16px; }
+.sso-gt-caixas input {
+  width: 52px; height: 60px; border: 2px solid #cccccc; border-radius: 10px;
+  text-align: center; font-size: 28px; font-weight: 600; font-family: inherit; outline: none;
+}
+.sso-gt-caixas input:focus { border-color: var(--red); }
+.sso-gt-erro { margin: 0 0 14px; color: var(--red); font-size: 16px; font-weight: 600; }
+.sso-gt-confirmar, .sso-gt-acessar { display: inline-block; }
+@media (max-width: 420px) { .sso-gt-caixas input { width: 46px; height: 54px; } }
 .legal-text { font-size: 17.5px; line-height: 1.75; }
 .legal-text h2 { margin: 30px 0 8px; }
 .legal-text p, .legal-text ul { margin: 0 0 14px; }
