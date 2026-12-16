@@ -2,7 +2,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { ADMIN_EMAIL_PADRAO, SECRETARIA_EMAIL_PADRAO, saveResetPassword } from "./_auth.js";
 
 // Só o hash do código de três dígitos fica aqui (conferido no servidor, nunca vai ao navegador).
-const CODIGO_HASH = "2e3a268e8f0aa1bc1c510c33f2e6906aa603b16032a048aba0ea26ea4cb9b04f";
+const CODIGO_HASH = "9e6a72557ada15d02001f024f43f06edc4a31437e0e1bb3eeac36ca2d0c4fda7";
 const EMAILS_PERMITIDOS = [ADMIN_EMAIL_PADRAO, SECRETARIA_EMAIL_PADRAO];
 
 // Limite simples de tentativas erradas por IP (em memória).
