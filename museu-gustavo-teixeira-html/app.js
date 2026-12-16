@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.14.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 01:05</span>
+          <span>Versão: 1.15.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 09:58</span>
         </p>
       </div>
     </footer>`;
@@ -902,9 +902,10 @@ async function renderPainel() {
                   <div>
                     <strong>${escapeHtml(item.title)}</strong>
                     <span>${escapeHtml(dateRange(item) || formatDate(item.created_at))}${item.author ? ` · ${escapeHtml(item.author)}` : ""}</span>
+                    ${type === "excursoes" || type === "contatos" ? `<div class="request-details">${requestDetailsHtml(item, type)}</div>` : ""}
                   </div>
                   <div class="panel-actions">
-                    <a href="${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}">Ver</a>
+                    ${type === "excursoes" || type === "contatos" ? "" : `<a href="${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}">Ver</a>`}
                     <a href="${REGISTER_PAGES[type]}?edit=${encodeURIComponent(item.slug)}">Editar</a>
                     <button type="button" data-delete-type="${type}" data-delete-slug="${escapeHtml(item.slug)}">Excluir</button>
                   </div>
@@ -1632,6 +1633,7 @@ function renderMgtIa() {
       <p class="mgt-badge">Em desenvolvimento</p>
       <h1 class="mgt-title">Em breve, <span class="mgt-swap" id="mgtSwap">pergunte pro</span> <span class="mgt-name">MGT&nbsp;IA</span>.</h1>
       <p class="mgt-intro">O MGT IA é o assistente virtual do Museu Municipal Gustavo Teixeira. Ele está em desenvolvimento e vai ajudar você com informações do museu, a história da cidade e agendamentos de visitas, tudo conversando.</p>
+      <video class="mgt-mascot" src="images/mgt-ia-mascote.mp4" autoplay muted loop playsinline aria-label="Mascote MGT IA pensando e acenando"></video>
       <p class="mgt-scroll-hint">Role a página e veja uma simulação de como vai ser ↓</p>
     </section>
     <section class="page-shell narrow mgt-chat-section">

@@ -146,6 +146,19 @@ function renderAgendar() {
           <button type="button" class="primary-button" id="modalSend">Enviar</button>
         </div>
       </div>
+    </div>
+
+    <div class="modal-backdrop" id="successModal" hidden>
+      <div class="modal-box success-box" role="dialog" aria-modal="true" aria-labelledby="successTitle" aria-describedby="successText">
+        <span class="success-check" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <h2 id="successTitle">Agendamento realizado!</h2>
+        <dl class="success-summary" id="successSummary"></dl>
+        <p id="successText">A equipe do museu vai confirmar o agendamento. Para agilizar, você também pode enviar a confirmação pelo WhatsApp do museu: (19) 3481-9205.</p>
+        <div class="modal-actions">
+          <button type="button" class="modal-cancel" id="successClose">Fechar</button>
+          <a class="primary-button" id="successWhatsApp" href="https://wa.me/551934819205" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+        </div>
+      </div>
     </div>`);
 
   const grid = document.getElementById("calendarGrid");
@@ -255,6 +268,24 @@ function renderAgendar() {
   document.getElementById("modalCancel").onclick = () => { modal.hidden = true; };
   modal.addEventListener("click", (event) => { if (event.target === modal) modal.hidden = true; });
 
+  const successModal = document.getElementById("successModal");
+  const closeSuccess = () => {
+    successModal.hidden = true;
+    pendingItem = null;
+    if (!existing) {
+      document.getElementById("agendarForm").reset();
+      selectedDate = "";
+      drawCalendar();
+    }
+  };
+  document.getElementById("successClose").onclick = closeSuccess;
+  successModal.addEventListener("click", (event) => { if (event.target === successModal) closeSuccess(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!successModal.hidden) closeSuccess();
+    else if (!modal.hidden) modal.hidden = true;
+  });
+
   document.getElementById("modalSend").onclick = async () => {
     if (!pendingItem) return;
     const sendButton = document.getElementById("modalSend");
@@ -267,14 +298,32 @@ function renderAgendar() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: session && !isSecretaria(session) ? session.password || "" : "", item: pendingItem })
       }).catch(() => null);
-      // Sem Supabase/login de funcionário, o agendamento fica salvo neste navegador
-      // e a confirmação segue pelo WhatsApp do museu.
+      const data = response ? await response.json().catch(() => ({})) : {};
+      // Sem Supabase configurado, o agendamento fica salvo neste navegador
+      // e a confirmação segue pelo WhatsApp do museu. Erro do servidor, não:
+      // aí avisa a pessoa em vez de mostrar sucesso.
+      if (response && !response.ok && response.status !== 501) {
+        throw new Error(data.error || "Não foi possível enviar o agendamento. Tente de novo.");
+      }
       clearDeleted("excursoes", pendingItem.slug);
       saveLocalItem("excursoes", pendingItem);
       modal.hidden = true;
+      sendButton.disabled = false;
+      sendButton.textContent = "Enviar";
+      const details = excursionDetails(pendingItem);
+      document.getElementById("successTitle").textContent = existing ? "Agendamento atualizado!" : "Agendamento realizado!";
+      document.getElementById("successSummary").innerHTML = `
+        <div><dt>Grupo</dt><dd>${escapeHtml(pendingItem.title)}</dd></div>
+        <div><dt>Data</dt><dd>${escapeHtml(formatDate(pendingItem.starts_at))}</dd></div>
+        <div><dt>Horário</dt><dd>${escapeHtml(String(details.horario || pendingItem.duration_text || "").replace(":", "h"))}</dd></div>`;
       const message = `Olá! Realizei um agendamento de visita no site do Museu. O nome do grupo ou excursão é ${pendingItem.title}.`;
-      window.open(`https://wa.me/551934819205?text=${encodeURIComponent(message)}`, "_blank");
-      window.location.href = "excursoes-agendadas.html";
+      document.getElementById("successWhatsApp").href = `https://wa.me/551934819205?text=${encodeURIComponent(message)}`;
+      successModal.hidden = false;
+      document.getElementById("successClose").focus();
+      fetchItems("excursoes").then((items) => {
+        booked = bookingsByDate(items.filter((item) => item.slug !== editSlug));
+        drawCalendar();
+      }).catch(() => {});
     } catch (error) {
       sendButton.disabled = false;
       sendButton.textContent = "Enviar";
@@ -286,59 +335,15 @@ function renderAgendar() {
 }
 
 function renderAgendados() {
-  const draw = () => {
-    const items = initialItems("excursoes").sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
-    const session = getSession();
-    const canManage = Boolean(session) && !isSecretaria(session);
-    chrome(`
-      <section class="page-shell bw-page">
-        <span class="eyebrow story-eyebrow">Agendados</span>
-        <h1>Excursões Agendadas</h1>
-        <p class="page-intro">Grupos com visita agendada ao museu em 2027. Limite de duas excursões por dia.</p>
-        <p><a class="more-button bw-button" href="agendar.html">+ Agendamento de Visitas</a></p>
-        ${items.length ? `<div class="bw-list">${items.map((item) => {
-          const details = excursionDetails(item);
-          return `
-            <article class="bw-item">
-              <div class="bw-date">
-                <strong>${String(item.starts_at || "").slice(8, 10)}</strong>
-                <span>${MESES_2027[Number(String(item.starts_at || "").slice(5, 7)) - 1] || ""} ${String(item.starts_at || "").slice(0, 4)}</span>
-              </div>
-              <div class="bw-info">
-                <h3>${escapeHtml(item.title)}</h3>
-                <span>${escapeHtml(formatDate(item.starts_at))} · ${escapeHtml(details.horario || item.duration_text || "")} · ${escapeHtml(details.modalidade || "")}</span>
-                <span>${details.visitantes || "?"} visitantes · ${details.acompanhantes ?? "?"} professores/acompanhantes</span>
-                ${session ? `<span>Responsável: ${escapeHtml(details.responsavel || item.author || "")} · ${escapeHtml(details.telefone || "")} · ${escapeHtml(details.email || "")}</span>
-                <span>${escapeHtml(details.municipio || "")}/${escapeHtml(details.uf || "")} · Faixa etária: ${escapeHtml(details.faixaEtaria || "")}${details.anoEscolar ? ` · ${escapeHtml(details.anoEscolar)}` : ""}</span>
-                ${details.acessibilidade ? `<span>Acessibilidade: ${escapeHtml(details.acessibilidade)}</span>` : ""}
-                ${details.objetivo ? `<span>Objetivo: ${escapeHtml(details.objetivo)}</span>` : ""}
-                ${details.observacoes ? `<span>Observações: ${escapeHtml(details.observacoes)}</span>` : ""}` : ""}
-              </div>
-              <div class="bw-actions">
-                ${canManage ? `
-                  <a href="agendar.html?edit=${encodeURIComponent(item.slug)}">Editar</a>
-                  <button type="button" data-cancel-slug="${escapeHtml(item.slug)}">Cancelar</button>
-                ` : session ? "" : `<a href="bemvindo-funcionario.html?next=excursoes-agendadas.html">Ver informações</a>`}
-              </div>
-            </article>`;
-        }).join("")}</div>` : '<p class="empty-state">Nenhuma excursão agendada ainda.</p>'}
-        ${session ? "" : '<p class="bw-note">Informações completas ficam na área do funcionário.</p>'}
-      </section>`);
-
-    document.querySelectorAll("[data-cancel-slug]").forEach((button) => {
-      button.onclick = async () => {
-        if (!window.confirm("Cancelar esta excursão agendada?")) return;
-        const slug = button.dataset.cancelSlug;
-        await fetch(`/api/content?type=excursoes&slug=${encodeURIComponent(slug)}`, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: session?.password || "" })
-        }).catch(() => null);
-        deleteLocalItem("excursoes", slug);
-        draw();
-      };
-    });
-  };
-  draw();
-  fetchItems("excursoes").then(draw).catch(() => {});
+  // A lista de agendamentos não é pública: só a equipe vê, na área do funcionário.
+  chrome(`
+    <section class="page-shell narrow agendados-private">
+      <span class="eyebrow story-eyebrow">Agendamento de Visitas</span>
+      <h1>Agendamentos recebidos</h1>
+      <p class="page-intro">Os agendamentos de visita são vistos somente pela equipe do museu, na área do funcionário. Aqui você pode fazer um novo agendamento ou falar com o museu.</p>
+      <div class="agendados-actions">
+        <a class="primary-button" href="agendar.html">Agendamento de Visitas</a>
+        <a class="more-button agendados-contact" href="contato.html">Contato</a>
+      </div>
+    </section>`);
 }

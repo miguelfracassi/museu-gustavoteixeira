@@ -697,6 +697,23 @@ body.menu-open { overflow: hidden; }
   background: #fff; cursor: pointer; font-family: inherit;
 }
 .modal-cancel:hover { border-color: #999; }
+.success-box { width: min(520px, 100%); text-align: center; }
+.success-check {
+  display: grid; place-items: center; width: 62px; height: 62px;
+  margin: 0 auto 16px; border-radius: 50%; background: var(--red); color: #fff;
+}
+.success-summary {
+  display: grid; gap: 10px; margin: 0 0 20px; padding: 16px;
+  border-radius: 8px; background: var(--soft); text-align: left;
+}
+.success-summary div { display: flex; justify-content: space-between; gap: 18px; }
+.success-summary dt { color: var(--muted); font-size: 15px; }
+.success-summary dd { margin: 0; font-weight: 700; color: #222; text-align: right; overflow-wrap: anywhere; }
+.success-box p { margin-bottom: 22px; }
+.success-box .modal-actions { justify-content: center; }
+.agendados-private { text-align: left; }
+.agendados-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 24px; }
+.agendados-contact { padding: 10px 18px; font-size: 16px; }
 
 /* Agendados em preto e branco */
 .bw-page .eyebrow { color: #111; }
@@ -797,7 +814,7 @@ body.menu-open { overflow: hidden; }
   .stepper button { width: 52px; }
   .modal-box { padding: 22px 18px; }
   .modal-actions { flex-direction: column-reverse; }
-  .modal-actions button { width: 100%; padding: 13px 20px; }
+  .modal-actions button, .modal-actions a { width: 100%; padding: 13px 20px; }
 
   .login-shell { width: calc(100% - 24px); padding: 22px 0 44px; }
   .login-photo img { min-height: 220px; height: 220px; }
@@ -1033,6 +1050,7 @@ img.popup-media { background: transparent; }
 .mgt-swap.swap-out { opacity: 0; transform: translateY(10px); }
 .mgt-name { white-space: nowrap; }
 .mgt-intro { max-width: 720px; margin: 0 auto 18px; font-size: 21px; color: #444; }
+.mgt-mascot { display: block; width: min(340px, 82%); height: auto; margin: 6px auto 2px; background: #fff; }
 .mgt-scroll-hint { margin: 26px 0 0; font-size: 16px; font-weight: 700; color: var(--red); }
 .mgt-chat-section { padding-top: 10px; }
 .mgt-chat { display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: #f7f7f7; }

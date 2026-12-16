@@ -58,7 +58,13 @@ export default async function handler(request, response) {
       headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey }
     });
     if (!result.ok) return response.status(200).json({ items: [], configured: true });
-    return response.status(200).json({ items: await result.json(), configured: true });
+    const items = await result.json();
+    // Agendamentos têm dados pessoais: sem login de funcionário, só as datas
+    // ocupadas saem daqui (é o que o calendário público precisa contar).
+    if (type === "excursoes" && !role) {
+      return response.status(200).json({ items: items.map((item) => ({ starts_at: item.starts_at })), configured: true });
+    }
+    return response.status(200).json({ items, configured: true });
   }
 
   if (request.method === "DELETE") {

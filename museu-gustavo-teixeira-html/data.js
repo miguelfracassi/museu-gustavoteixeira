@@ -3,7 +3,7 @@ const TYPES = {
   "atividades-culturais": { label: "Atividades Culturais", table: "atividades_culturais", path: "atividades-culturais.html", detail: "atividade-cultural.html" },
   oficinas: { label: "Oficinas", table: "oficinas", path: "oficinas.html", detail: "oficina.html" },
   noticias: { label: "Notícias", table: "noticias", path: "noticias.html", detail: "noticia.html" },
-  excursoes: { label: "Excursões Agendadas", table: "excursoes_agendadas", path: "excursoes-agendadas.html", detail: "excursoes-agendadas.html" },
+  excursoes: { label: "Excursões Agendadas", table: "excursoes_agendadas", path: "painel-funcionario.html", detail: "painel-funcionario.html" },
   contatos: { label: "Mensagens de Contato", table: "contatos", path: "contato.html", detail: "contato.html" }
 };
 
