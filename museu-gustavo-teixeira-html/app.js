@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.13.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 00:43</span>
+          <span>Versão: 1.13.1 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 00:57</span>
         </p>
       </div>
     </footer>`;
@@ -316,10 +316,21 @@ function card(type, item) {
     </article>`;
 }
 
+function longaDuracaoCard() {
+  return `
+    <article class="content-card longa-card">
+      <a href="exposicoes/longa-duracao" class="longa-card-link">
+        <h3>Que tal ver as de longa duração?</h3>
+        <p>Conheça o Percorrer São Pedro, a exposição permanente do museu, com sete núcleos sobre a história da cidade.</p>
+        <span class="longa-card-button">Ver</span>
+      </a>
+    </article>`;
+}
+
 function grid(type, items, limit) {
   const list = limit ? items.slice(0, limit) : items;
-  if (!list.length) return '<p class="empty-state">Ops, nada foi configurado aqui!</p>';
-  return `<div class="card-grid">${list.map((item) => card(type, item)).join("")}</div>`;
+  if (!list.length && type !== "exposicoes") return '<p class="empty-state">Ops, nada foi configurado aqui!</p>';
+  return `<div class="card-grid">${list.map((item) => card(type, item)).join("")}${type === "exposicoes" ? longaDuracaoCard() : ""}</div>`;
 }
 
 function sectionHeader(eyebrow, title, href, eyebrowKey = "", titleKey = "") {
@@ -420,12 +431,12 @@ function startCarousel(items) {
   const holder = document.getElementById("exhibitionCarousel");
   if (!holder) return;
   const visible = items.slice(0, 9);
-  if (!visible.length) { holder.innerHTML = '<p class="empty-state">Nenhuma exposição cadastrada ainda.</p>'; return; }
+  if (!visible.length) { holder.innerHTML = `<div class="carousel-track">${longaDuracaoCard()}</div>`; return; }
   let index = 0;
   const draw = () => {
-    const ordered = visible.map((_, offset) => visible[(index + offset) % visible.length]).slice(0, 3);
+    const ordered = visible.map((_, offset) => visible[(index + offset) % visible.length]).slice(0, 2);
     holder.innerHTML = `
-      <div class="carousel-track">${ordered.map((item) => card("exposicoes", item)).join("")}</div>
+      <div class="carousel-track">${ordered.map((item) => card("exposicoes", item)).join("")}${longaDuracaoCard()}</div>
       <div class="carousel-controls">
         <button type="button" id="carouselPrev" aria-label="Exposição anterior">‹</button>
         <button type="button" id="carouselNext" aria-label="Próxima exposição">›</button>

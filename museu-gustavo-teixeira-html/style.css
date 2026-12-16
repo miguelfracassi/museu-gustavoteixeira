@@ -187,6 +187,13 @@ h1, h2, h3 { font-family: "Roboto", Arial, Helvetica, sans-serif; font-weight: 7
 .card-overlay h3 { margin: 0 0 3px; color: #fff; font-size: 16px; line-height: 1.25; }
 .card-overlay .card-date { display: block; font-size: 13px; color: rgba(255,255,255,.88); }
 .card-overlay .author-line { display: block; font-size: 13px; color: rgba(255,255,255,.75); }
+.longa-card { background: var(--red); }
+.longa-card-link { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; height: 205px; padding: 22px; color: #fff; }
+.longa-card-link h3 { margin: 0; color: #fff; font-size: 23px; line-height: 1.25; }
+.longa-card-link p { margin: 0; color: rgba(255,255,255,.94); font-size: 15px; line-height: 1.45; }
+.longa-card-button { display: inline-block; margin-top: 2px; padding: 7px 26px; border-radius: 999px; background: #fff; color: var(--red); font-size: 15px; font-weight: 700; line-height: 1.3; transition: transform .2s ease; }
+.longa-card-link:hover .longa-card-button, .longa-card-link:focus-visible .longa-card-button { transform: translateY(-2px); }
+.longa-card-link:focus-visible { outline: 3px solid #222; outline-offset: -3px; }
 .carousel-track { animation: carousel-in .35s ease both; }
 @keyframes carousel-in { from { opacity: .4; } to { opacity: 1; } }
 .carousel-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
@@ -304,6 +311,7 @@ h1, h2, h3 { font-family: "Roboto", Arial, Helvetica, sans-serif; font-weight: 7
   .hero-info { margin-left: 0; }
   .card-grid, .carousel-track, .about-grid, .visit-card, .form-grid, .photo-grid { grid-template-columns: 1fr; }
   .carousel-track .content-card:nth-child(n+2) { display: none; }
+  .carousel-track .content-card.longa-card { display: block; }
   .footer-grid { grid-template-columns: 1fr; }
   .submit-button { width: 100%; }
 }
@@ -757,6 +765,8 @@ body.menu-open { overflow: hidden; }
   .section-header h2 { font-size: 18px; }
   .card-grid, .carousel-track { grid-template-columns: 1fr; gap: 12px; }
   .card-image, .graphic-image { height: 215px; }
+  .longa-card-link { height: 215px; padding: 20px; }
+  .longa-card-link h3 { font-size: 21px; }
   .carousel-controls { margin-top: 14px; }
 
   .about-grid { grid-template-columns: 1fr; gap: 18px; }
