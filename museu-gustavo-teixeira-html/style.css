@@ -1170,3 +1170,34 @@ img.popup-media { background: transparent; }
 }
 
 .panel-item:has(.galeria-editar-form) { flex-wrap: wrap; }
+
+/* Publicações / biblioteca digital (1.20.0) */
+.livros-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.livro-card { display: grid; gap: 6px; align-content: start; color: inherit; text-decoration: none; }
+.livro-card strong { font-size: 18px; line-height: 1.3; }
+.livro-card:hover strong { color: var(--red); }
+.livro-capa { display: block; border-radius: 3px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.22); background: #f3efe4; }
+.livro-capa img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; transition: transform .35s ease; }
+.livro-card:hover .livro-capa img { transform: scale(1.03); }
+.livro-capa-vazia { aspect-ratio: 2/3; display: grid; place-items: center; align-content: center; gap: 12px; padding: 18px; text-align: center; color: var(--red); }
+.livro-ano { color: var(--muted); font-size: 15px; }
+.livro-estrelas { color: #f5a400; letter-spacing: 2px; }
+.livro-media { color: var(--muted); font-size: 15px; }
+.livro-topo { display: grid; grid-template-columns: 260px 1fr; gap: 32px; align-items: start; margin: 18px 0 8px; }
+.livro-capa-grande img, .livro-capa-grande .livro-capa-vazia { width: 100%; }
+.livro-avaliacao-topo { font-size: 18px; margin: 6px 0 12px; }
+.livro-pdf { width: 100%; height: 78vh; border: 1px solid var(--line); border-radius: 3px; background: #fff; margin-top: 16px; }
+.livro-avaliar { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.livro-notas { display: flex; gap: 6px; }
+.livro-nota { border: 0; background: none; font-size: 42px; line-height: 1; color: #ccc; cursor: pointer; padding: 4px; transition: color .15s ease, transform .15s ease; }
+.livro-nota:hover, .livro-nota:focus-visible { color: #f5a400; transform: scale(1.12); }
+.livro-nota.ativa { color: #f5a400; }
+.livro-capa-preview { width: 120px; aspect-ratio: 2/3; object-fit: cover; border-radius: 3px; box-shadow: 0 6px 16px rgba(0,0,0,.22); }
+@media (max-width: 900px) { .livros-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) {
+  .livros-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .livro-topo { grid-template-columns: 1fr; gap: 20px; }
+  .livro-capa-grande { max-width: 240px; }
+  .livro-pdf { height: 62vh; }
+  .livro-nota { font-size: 38px; }
+}

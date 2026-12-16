@@ -19,8 +19,9 @@ function supabaseConfig() {
 async function uploadDataUrl(dataUrl, folder) {
   const { url, serviceKey } = supabaseConfig();
   const bucket = process.env.SUPABASE_STORAGE_BUCKET || "museum-media";
-  const match = /^data:((?:image|video)\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || "");
+  const match = /^data:((?:image|video)\/[a-zA-Z0-9.+-]+|application\/pdf);base64,(.+)$/.exec(dataUrl || "");
   if (!match) return dataUrl || "";
+  if (match[2].length > 4_200_000) throw new Error("Arquivo muito grande para enviar por aqui. Use um PDF de até 3 MB ou cole o link do PDF.");
   const extension = match[1].split("/")[1].replace("jpeg", "jpg").replace("quicktime", "mov").replace(/[^a-z0-9]/gi, "");
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
   const result = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {

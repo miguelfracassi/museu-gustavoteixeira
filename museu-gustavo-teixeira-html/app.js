@@ -145,9 +145,9 @@ function chrome(content) {
             </div>
           </div>
           <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+          <a href="publicacoes.html">Publicações</a>
           <a href="agendar.html">Agendamento de Visitas</a>
           <a href="contato.html">Contato</a>
-          <a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer">Instagram</a>
         </nav>
         <button class="hamburger" type="button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span><span></span>
@@ -182,9 +182,9 @@ function chrome(content) {
           </div>
         </div>
         <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+        <a href="publicacoes.html">Publicações</a>
         <a href="agendar.html">Agendamento de Visitas</a>
         <a href="contato.html">Contato</a>
-        <a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer" class="menu-instagram"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> Instagram</a>
       </nav>
       <div class="menu-hours" id="menuHours">
         <strong class="${status.open ? "is-open" : "is-closed"}">${status.label}</strong>
@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.19.1 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 15:25</span>
+          <span>Versão: 1.20.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 15:39</span>
         </p>
       </div>
     </footer>`;
@@ -472,6 +472,7 @@ async function renderDetail(type, refreshed = false) {
   const slug = params.get("slug") || "";
   if (type === "noticias" && isReservedNoticiaSlug(slug)) {
     window.location.href = slug === GALERIA_SLUG ? "galeria-de-fotos.html"
+      : slug === PUBLICACOES_SLUG ? "publicacoes.html"
       : slug === CONTEUDOS_SLUG || slug === POPUPS_SLUG || slug === SENHAS_SLUG ? "index.html"
       : slug === "exposicao-longa-duracao" ? "exposicoes/longa-duracao"
       : slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
@@ -801,6 +802,18 @@ async function renderPainelSecretaria(session) {
         <h1>Bem vindo(a), Secretária GT</h1>
         <p class="page-intro">Aqui você vê as solicitações de agendamento e as mensagens de contato recebidas pelo site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
+        <div class="panel-section">
+          <div class="section-header"><h2>Publicações</h2><a class="more-button" href="publicar-livro.html">+ Publicar livro</a></div>
+          ${publicacoesAtuais().length ? `<div class="panel-list">${publicacoesAtuais().map((livro) => `
+            <div class="panel-item">
+              <div class="galeria-panel-item">${livro.capa ? `<img src="${escapeHtml(livro.capa)}" alt="" loading="lazy" />` : ""}<div><strong>${escapeHtml(livro.titulo)}</strong><span class="galeria-panel-creditos">${escapeHtml([livro.ano, livro.avaliacaoVotos ? `${mediaAvaliacao(livro).toFixed(1).replace(".", ",")} ★ (${livro.avaliacaoVotos})` : ""].filter(Boolean).join(" · "))}</span></div></div>
+              <div class="panel-actions">
+                <a href="blib-digital/${encodeURIComponent(livro.slug)}">Ver</a>
+                <a href="publicar-livro.html?edit=${encodeURIComponent(livro.slug)}">Editar</a>
+                <button type="button" data-livro-excluir="${escapeHtml(livro.slug)}">Excluir</button>
+              </div>
+            </div>`).join("")}</div>` : '<p class="empty-state">Nenhum livro publicado ainda.</p>'}
+        </div>
         ${types.map((type) => {
           const items = initialItems(type);
           return `
@@ -1007,6 +1020,15 @@ async function renderPainel() {
         if (!window.confirm("Excluir esta foto da galeria?")) return;
         button.disabled = true;
         try { await salvarGaleria(session, galeriaAtuais().filter((foto) => foto.id !== button.dataset.galeriaExcluir)); }
+        catch { window.alert("Não foi possível excluir. Tente de novo."); }
+        draw();
+      };
+    });
+    document.querySelectorAll("[data-livro-excluir]").forEach((button) => {
+      button.onclick = async () => {
+        if (!window.confirm("Excluir este livro das Publicações?")) return;
+        button.disabled = true;
+        try { await salvarPublicacoes(session, publicacoesAtuais().filter((livro) => livro.slug !== button.dataset.livroExcluir)); }
         catch { window.alert("Não foi possível excluir. Tente de novo."); }
         draw();
       };
@@ -1740,6 +1762,245 @@ function abrirFotoGaleria(fotos, indice) {
   overlay.querySelector(".galeria-lightbox-fechar").focus();
 }
 
+
+// ---------- Publicações / biblioteca digital ----------
+function estrelasHtml(media, votos) {
+  if (!votos) return "";
+  const cheias = Math.round(media);
+  return `<span class="livro-estrelas" aria-label="Avaliação ${media.toFixed(1).replace(".", ",")} de 5">${"★".repeat(cheias)}${"☆".repeat(5 - cheias)}</span> <span class="livro-media">${media.toFixed(1).replace(".", ",")} (${votos} ${votos === 1 ? "avaliação" : "avaliações"})</span>`;
+}
+
+function livroCapaHtml(livro) {
+  return livro.capa
+    ? `<img src="${escapeHtml(livro.capa)}" alt="Capa de ${escapeHtml(livro.titulo)}" loading="lazy" />`
+    : `<span class="livro-capa-vazia">${icon("book", 44)}<strong>${escapeHtml(livro.titulo)}</strong></span>`;
+}
+
+async function atualizarPublicacoes(render, atual) {
+  const items = await fetchItems("noticias").catch(() => null);
+  if (!items) return;
+  const remota = publicacoesFromItem(items.find((item) => item.slug === PUBLICACOES_SLUG)) || [];
+  if (JSON.stringify(remota) !== JSON.stringify(atual)) render(true);
+}
+
+async function renderPublicacoes(refreshed = false) {
+  const livros = publicacoesAtuais();
+  chrome(`
+    <section class="page-shell">
+      <span class="eyebrow">Biblioteca digital</span>
+      <h1>Publicações</h1>
+      <p class="page-intro">Livros e publicações do Museu Municipal Gustavo Teixeira para ler online. Clique numa capa para abrir o livro.</p>
+      ${livros.length ? `<div class="livros-grid">${livros.map((livro) => `
+        <a class="livro-card" href="blib-digital/${encodeURIComponent(livro.slug)}">
+          <span class="livro-capa">${livroCapaHtml(livro)}</span>
+          <strong>${escapeHtml(livro.titulo)}</strong>
+          ${livro.ano ? `<span class="livro-ano">${escapeHtml(livro.ano)}</span>` : ""}
+          ${estrelasHtml(mediaAvaliacao(livro), livro.avaliacaoVotos)}
+        </a>`).join("")}</div>` : '<p class="empty-state">Ops, nada foi configurado aqui!</p>'}
+    </section>`);
+  if (!refreshed) atualizarPublicacoes((r) => renderPublicacoes(r), livros);
+}
+
+async function renderLivro(refreshed = false) {
+  const slug = params.get("slug") || decodeURIComponent(window.location.pathname.split("/").filter(Boolean).pop() || "");
+  const livros = publicacoesAtuais();
+  const livro = livros.find((item) => item.slug === slug);
+  if (!livro) {
+    if (!refreshed) {
+      const items = await fetchItems("noticias").catch(() => null);
+      const remota = items ? publicacoesFromItem(items.find((item) => item.slug === PUBLICACOES_SLUG)) || [] : [];
+      if (remota.some((item) => item.slug === slug)) return renderLivro(true);
+    }
+    chrome(`<section class="page-shell"><h1>Não encontrado</h1><p class="page-intro">Este livro não foi encontrado nas Publicações.</p><a class="primary-button" href="publicacoes.html">Voltar para Publicações</a></section>`);
+    return;
+  }
+  document.title = `${livro.titulo} | Publicações do Museu Gustavo Teixeira`;
+  const minhaNota = Number(window.localStorage.getItem(`museu-gt:avaliacao:${livro.slug}`)) || 0;
+  const publicado = livro.publicadoEm ? formatDate(livro.publicadoEm) : "";
+  chrome(`
+    <article class="detail-shell livro-detalhe">
+      <a class="back-link" href="publicacoes.html">‹ Voltar para Publicações</a>
+      <span class="eyebrow">Biblioteca digital</span>
+      <div class="livro-topo">
+        <span class="livro-capa livro-capa-grande">${livroCapaHtml(livro)}</span>
+        <div>
+          <h1>${escapeHtml(livro.titulo)}</h1>
+          <p class="livro-avaliacao-topo">${estrelasHtml(mediaAvaliacao(livro), livro.avaliacaoVotos) || "Ainda sem avaliações. Seja a primeira pessoa a avaliar!"}</p>
+          ${livro.descricao ? `<p class="page-intro">${escapeHtml(livro.descricao)}</p>` : ""}
+          <div class="detail-meta">
+            ${publicado ? `<span>${icon("calendar", 17)} Publicado em ${escapeHtml(publicado)}</span>` : ""}
+            ${livro.ano ? `<span>Ano: ${escapeHtml(livro.ano)}</span>` : ""}
+          </div>
+        </div>
+      </div>
+      ${livro.sobre ? `<h2>Sobre o que fala</h2><div class="rich-text">${paragrafosHtml(livro.sobre)}</div>` : ""}
+      ${livro.pdf ? `
+        <h2>Leia o livro</h2>
+        <p><a class="primary-button" href="${escapeHtml(livro.pdf)}" target="_blank" rel="noopener noreferrer">Ler em PDF ${icon("arrow", 17)}</a></p>
+        <iframe class="livro-pdf" src="${escapeHtml(livro.pdf)}" title="PDF de ${escapeHtml(livro.titulo)}" loading="lazy"></iframe>` : ""}
+      <section class="livro-avaliar">
+        <h2>Avalie o livro</h2>
+        <div class="livro-notas" role="radiogroup" aria-label="Sua avaliação de 1 a 5 estrelas">
+          ${[1, 2, 3, 4, 5].map((nota) => `<button type="button" class="livro-nota${nota <= minhaNota ? " ativa" : ""}" data-nota="${nota}" role="radio" aria-checked="${nota === minhaNota}" aria-label="${nota} ${nota === 1 ? "estrela" : "estrelas"}">★</button>`).join("")}
+        </div>
+        <p class="form-status" id="avaliacaoStatus" role="status">${minhaNota ? `Você avaliou com ${minhaNota} ${minhaNota === 1 ? "estrela" : "estrelas"}. Toque em outra estrela para trocar.` : ""}</p>
+      </section>
+    </article>`);
+  document.querySelectorAll("[data-nota]").forEach((button) => {
+    button.onclick = async () => {
+      const nota = Number(button.dataset.nota);
+      const anterior = Number(window.localStorage.getItem(`museu-gt:avaliacao:${livro.slug}`)) || 0;
+      if (nota === anterior) return;
+      const status = document.getElementById("avaliacaoStatus");
+      status.textContent = "Salvando sua avaliação…";
+      let soma = livro.avaliacaoSoma + nota - anterior;
+      let votos = livro.avaliacaoVotos + (anterior ? 0 : 1);
+      try {
+        const response = await fetch("/api/avaliar-livro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug: livro.slug, nota, anterior })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && typeof data.soma === "number") { soma = data.soma; votos = data.votos; }
+      } catch {}
+      window.localStorage.setItem(`museu-gt:avaliacao:${livro.slug}`, String(nota));
+      const lista = publicacoesAtuais().map((item) => item.slug === livro.slug
+        ? { ...item, avaliacaoSoma: soma, avaliacaoVotos: votos } : item);
+      saveLocalItem("noticias", publicacoesFormItem(lista));
+      renderLivro(true);
+      const novoStatus = document.getElementById("avaliacaoStatus");
+      if (novoStatus) novoStatus.textContent = `Obrigado! Você avaliou com ${nota} ${nota === 1 ? "estrela" : "estrelas"}.`;
+    };
+  });
+  if (!refreshed) atualizarPublicacoes((r) => renderLivro(r), livros);
+}
+
+function publicacoesFormItem(lista) {
+  return {
+    slug: PUBLICACOES_SLUG,
+    title: "Publicações",
+    description: JSON.stringify({ publicacoes: true, lista }),
+    image_url: "",
+    photos: lista.flatMap((livro) => [livro.capa, livro.pdf]).filter((url) => url && !String(url).startsWith("data:")),
+    duration_text: "",
+    starts_at: null,
+    ends_at: null,
+    author: "",
+    created_at: new Date().toISOString()
+  };
+}
+
+// Capa/PDF novos (data URL) sobem para o Storage pelo campo photos da API e o
+// JSON guarda só a URL, nunca base64. Igual a popups e galeria.
+async function salvarPublicacoes(session, lista) {
+  const pendentes = [];
+  lista.forEach((livro) => ["capa", "pdf"].forEach((campo) => {
+    if (String(livro[campo]).startsWith("data:")) pendentes.push({ livro, campo, valor: livro[campo] });
+  }));
+  if (!pendentes.length) {
+    await saveHistoriaItem(session, publicacoesFormItem(lista));
+    return lista;
+  }
+  const comMarcadores = lista.map((livro) => {
+    const copia = { ...livro };
+    pendentes.forEach((pendente, i) => { if (pendente.livro === livro) copia[pendente.campo] = `__upload_${i}__`; });
+    return copia;
+  });
+  const item = publicacoesFormItem(comMarcadores);
+  item.photos = pendentes.map((pendente) => pendente.valor);
+  const saved = await saveHistoriaItem(session, item);
+  const urls = Array.isArray(saved?.photos) ? saved.photos : [];
+  const subiu = urls.length === pendentes.length && urls.every((url) => url && !String(url).startsWith("data:"));
+  if (!subiu) {
+    saveLocalItem("noticias", publicacoesFormItem(lista));
+    return lista;
+  }
+  const final = lista.map((livro) => {
+    const copia = { ...livro };
+    pendentes.forEach((pendente, i) => { if (pendente.livro === livro) copia[pendente.campo] = urls[i]; });
+    return copia;
+  });
+  await saveHistoriaItem(session, publicacoesFormItem(final));
+  return final;
+}
+
+function renderEditarPublicacao() {
+  const session = requireAuth("admin");
+  if (!session) return;
+  const editSlug = params.get("edit") || "";
+  const existing = editSlug ? publicacoesAtuais().find((livro) => livro.slug === editSlug) : null;
+  chrome(`
+    <section class="page-shell narrow">
+      <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
+      <span class="eyebrow">Área do funcionário · Publicações</span>
+      <h1>${existing ? "Editar livro" : "Publicar livro"}</h1>
+      <p class="page-intro">O livro aparece em Publicações, na biblioteca digital do site, com capa, descrição e leitura em PDF.</p>
+      <form class="admin-form" id="livroForm">
+        <label>Capa do livro<input type="file" id="livroCapa" accept="image/*" /></label>
+        ${existing?.capa ? `<img class="livro-capa-preview" src="${escapeHtml(existing.capa)}" alt="Capa atual" />` : ""}
+        <label>Título<input id="livroTitulo" required placeholder="Ex.: História de São Pedro" value="${escapeHtml(existing?.titulo || "")}" /></label>
+        <label>Descrição<textarea id="livroDescricao" rows="3" placeholder="Um resumo curto do livro">${escapeHtml(existing?.descricao || "")}</textarea></label>
+        <div class="form-grid">
+          <label>Ano do livro<input id="livroAno" inputmode="numeric" maxlength="4" placeholder="Ex.: 2026" value="${escapeHtml(existing?.ano || "")}" /></label>
+          <label>Data de publicação<input type="date" id="livroPublicadoEm" value="${escapeHtml(existing?.publicadoEm || "")}" /></label>
+        </div>
+        <label>Sobre o que fala<textarea id="livroSobre" rows="5" placeholder="Conte sobre o que o livro fala">${escapeHtml(existing?.sobre || "")}</textarea></label>
+        <label>PDF do livro (até 3 MB)<input type="file" id="livroPdf" accept="application/pdf" /></label>
+        <label>Ou link do PDF<input id="livroPdfLink" placeholder="https://…" value="${escapeHtml(existing?.pdf || "")}" /></label>
+        <button class="primary-button submit-button" type="submit" id="livroSubmit">${existing ? "Salvar livro" : "Publicar livro"} ${icon("arrow", 17)}</button>
+        <p class="form-status" id="livroStatus" role="status" hidden></p>
+      </form>
+    </section>`);
+  document.getElementById("livroForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("livroStatus");
+    const submit = document.getElementById("livroSubmit");
+    status.hidden = false;
+    status.textContent = "Salvando…";
+    submit.disabled = true;
+    try {
+      const titulo = document.getElementById("livroTitulo").value.trim();
+      if (!titulo) throw new Error("Digite o título do livro.");
+      const capaArquivo = document.getElementById("livroCapa").files[0];
+      const pdfArquivo = document.getElementById("livroPdf").files[0];
+      if (pdfArquivo && pdfArquivo.size > 3 * 1024 * 1024) {
+        throw new Error("O PDF passou de 3 MB. Envie um PDF menor ou cole o link do PDF.");
+      }
+      const pdfLink = document.getElementById("livroPdfLink").value.trim();
+      if (pdfLink && !/^https?:\/\//i.test(pdfLink)) throw new Error("O link do PDF precisa começar com https://");
+      const livro = {
+        id: existing?.id || `livro-${Date.now().toString(36)}`,
+        slug: existing?.slug || slugify(titulo),
+        titulo,
+        capa: capaArquivo ? await fileToDataUrl(capaArquivo) : (existing?.capa || ""),
+        descricao: document.getElementById("livroDescricao").value.trim(),
+        ano: document.getElementById("livroAno").value.trim(),
+        publicadoEm: document.getElementById("livroPublicadoEm").value || "",
+        sobre: document.getElementById("livroSobre").value.trim(),
+        pdf: pdfArquivo ? await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(pdfArquivo);
+        }) : (pdfLink || existing?.pdf || ""),
+        avaliacaoSoma: existing?.avaliacaoSoma || 0,
+        avaliacaoVotos: existing?.avaliacaoVotos || 0
+      };
+      const lista = publicacoesAtuais();
+      if (!existing && lista.some((item) => item.slug === livro.slug)) livro.slug = `${livro.slug}-${Date.now().toString(36)}`;
+      const novaLista = existing
+        ? lista.map((item) => item.slug === existing.slug ? livro : item)
+        : [livro, ...lista];
+      await salvarPublicacoes(session, novaLista);
+      window.location.href = `blib-digital/${encodeURIComponent(livro.slug)}`;
+    } catch (error) {
+      status.textContent = error.message || "Não foi possível salvar o livro.";
+      submit.disabled = false;
+    }
+  });
+}
+
 function renderPrivacidade() {
   chrome(`
     <section class="page-shell narrow">
@@ -1911,3 +2172,6 @@ else if (page === "privacidade") renderPrivacidade();
 else if (page === "termos") renderTermos();
 else if (page === "mgt-ia") renderMgtIa();
 else if (page === "galeria-de-fotos") renderGaleria();
+else if (page === "publicacoes") renderPublicacoes();
+else if (page === "livro") renderLivro();
+else if (page === "editar-publicacao") renderEditarPublicacao();

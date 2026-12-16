@@ -23,7 +23,8 @@ const CONTEUDOS_SLUG = "conteudos-do-site";
 const POPUPS_SLUG = "popups-do-site";
 const SENHAS_SLUG = "senhas-funcionarios";
 const GALERIA_SLUG = "galeria-de-fotos";
-const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG, GALERIA_SLUG];
+const PUBLICACOES_SLUG = "publicacoes-biblioteca";
+const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG, GALERIA_SLUG, PUBLICACOES_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
 const isReservedNoticiaSlug = (slug) => RESERVED_NOTICIA_SLUGS.includes(slug);
 const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isReservedNoticiaSlug(item.slug)) : items;
@@ -155,6 +156,38 @@ function galeriaFromItem(item) {
 function galeriaAtuais() {
   const salva = galeriaFromItem(initialItems("noticias").find((item) => item.slug === GALERIA_SLUG));
   return salva === null ? GALERIA_PADRAO : salva;
+}
+
+
+// Publicações (biblioteca digital): lista de livros guardada como registro de
+// "noticias" com slug fixo, JSON no description. Capa e PDF ficam em URL do
+// Storage; a avaliação guarda só a soma das notas e o número de votos.
+function publicacoesFromItem(item) {
+  if (!item) return null;
+  let dados = {};
+  try { dados = JSON.parse(item.description || "{}"); } catch { return null; }
+  if (!dados || dados.publicacoes !== true || !Array.isArray(dados.lista)) return null;
+  return dados.lista.filter((livro) => livro && livro.slug && livro.titulo).map((livro) => ({
+    id: String(livro.id || livro.slug),
+    slug: String(livro.slug),
+    titulo: String(livro.titulo),
+    capa: String(livro.capa || ""),
+    descricao: String(livro.descricao || ""),
+    ano: String(livro.ano || ""),
+    publicadoEm: String(livro.publicadoEm || ""),
+    sobre: String(livro.sobre || ""),
+    pdf: String(livro.pdf || ""),
+    avaliacaoSoma: Number(livro.avaliacaoSoma) || 0,
+    avaliacaoVotos: Number(livro.avaliacaoVotos) || 0
+  }));
+}
+
+function publicacoesAtuais() {
+  return publicacoesFromItem(initialItems("noticias").find((item) => item.slug === PUBLICACOES_SLUG)) || [];
+}
+
+function mediaAvaliacao(livro) {
+  return livro && livro.avaliacaoVotos > 0 ? livro.avaliacaoSoma / livro.avaliacaoVotos : 0;
 }
 
 // "agora" é a hora de São Paulo (saoPauloNow no app.js); início/fim são
