@@ -1023,3 +1023,38 @@ img.popup-media { background: transparent; }
   .popup-box { padding: 16px; border-radius: 14px; }
   .popup-title { font-size: 20px; }
 }
+
+
+/* MGT IA */
+.mgt-hero { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 72px 0 40px; text-align: center; }
+.mgt-badge { display: inline-block; margin: 0 0 18px; padding: 6px 16px; border-radius: 999px; background: var(--red); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.mgt-title { margin: 0 0 22px; font-size: clamp(38px, 7vw, 68px); line-height: 1.12; color: #161616; }
+.mgt-swap { color: var(--red); display: inline-block; transition: opacity .35s ease, transform .35s ease; }
+.mgt-swap.swap-out { opacity: 0; transform: translateY(10px); }
+.mgt-name { white-space: nowrap; }
+.mgt-intro { max-width: 720px; margin: 0 auto 18px; font-size: 21px; color: #444; }
+.mgt-scroll-hint { margin: 26px 0 0; font-size: 16px; font-weight: 700; color: var(--red); }
+.mgt-chat-section { padding-top: 10px; }
+.mgt-chat { display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: #f7f7f7; }
+.mgt-chat-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mgt-chat-head strong { display: block; font-size: 18px; color: #161616; }
+.mgt-chat-head small { display: block; font-size: 14px; color: var(--muted); }
+.mgt-avatar { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%; background: #161616; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; border: 3px solid var(--red); }
+.mgt-msg { display: flex; opacity: 0; transform: translateY(22px); transition: opacity .55s ease, transform .55s ease; }
+.mgt-msg.show { opacity: 1; transform: none; }
+.mgt-msg span { max-width: 78%; padding: 13px 18px; border-radius: 20px; font-size: 18px; line-height: 1.5; }
+.mgt-msg.visitante { justify-content: flex-end; }
+.mgt-msg.visitante span { background: var(--red); color: #fff; border-bottom-right-radius: 6px; }
+.mgt-msg.mgt { justify-content: flex-start; }
+.mgt-msg.mgt span { background: #fff; color: #222; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.mgt-note { margin-top: 22px; font-size: 18px; }
+.mgt-note a { color: var(--red); font-weight: 700; text-decoration: underline; }
+@media (max-width: 560px) {
+  .mgt-hero { padding: 44px 0 26px; }
+  .mgt-intro { font-size: 18px; }
+  .mgt-chat { padding: 16px 12px; border-radius: 16px; }
+  .mgt-msg span { max-width: 88%; font-size: 16.5px; padding: 11px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mgt-msg, .mgt-swap { transition: none; }
+}

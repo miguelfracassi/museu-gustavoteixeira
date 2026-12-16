@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.13.1 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 00:57</span>
+          <span>Versão: 1.14.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 01:05</span>
         </p>
       </div>
     </footer>`;
@@ -1610,6 +1610,68 @@ function renderTermos() {
     </section>`);
 }
 
+function renderMgtIa() {
+  const msgs = [
+    ["visitante", "Faz um agendamento pra mim?"],
+    ["mgt", "Claro que posso! Vou te pedir algumas informações rapidinho. Qual é o nome do grupo ou da escola?"],
+    ["visitante", "Escola Municipal Exemplo"],
+    ["mgt", "Perfeito! Qual data vocês querem visitar o museu?"],
+    ["visitante", "Dia 20 de janeiro"],
+    ["mgt", "Ótimo. E qual horário fica melhor: de manhã ou à tarde?"],
+    ["visitante", "Às 9h da manhã"],
+    ["mgt", "Anotado! Quantas pessoas vão na visita?"],
+    ["visitante", "30 alunos e 2 professores"],
+    ["mgt", "Certo. Quem é o responsável pelo grupo?"],
+    ["visitante", "Professora Ana"],
+    ["mgt", "E qual telefone ou WhatsApp posso usar para confirmar?"],
+    ["visitante", "(19) 99999-0000"],
+    ["mgt", "Pronto! Agendamento registrado para a Escola Municipal Exemplo, dia 20 de janeiro às 9h, com 30 alunos e 2 professores. A equipe do museu vai confirmar pelo WhatsApp. Até lá!"]
+  ];
+  chrome(`
+    <section class="mgt-hero">
+      <p class="mgt-badge">Em desenvolvimento</p>
+      <h1 class="mgt-title">Em breve, <span class="mgt-swap" id="mgtSwap">pergunte pro</span> <span class="mgt-name">MGT&nbsp;IA</span>.</h1>
+      <p class="mgt-intro">O MGT IA é o assistente virtual do Museu Municipal Gustavo Teixeira. Ele está em desenvolvimento e vai ajudar você com informações do museu, a história da cidade e agendamentos de visitas, tudo conversando.</p>
+      <p class="mgt-scroll-hint">Role a página e veja uma simulação de como vai ser ↓</p>
+    </section>
+    <section class="page-shell narrow mgt-chat-section">
+      <h2>Simulação de conversa</h2>
+      <p class="page-intro">Demonstração de como o MGT IA vai atender. Isto ainda não é o chat de verdade.</p>
+      <div class="mgt-chat" id="mgtChat">
+        <div class="mgt-chat-head"><span class="mgt-avatar">MGT</span><div><strong>MGT IA</strong><small>Assistente do museu · em breve</small></div></div>
+        ${msgs.map(([who, text]) => `<div class="mgt-msg ${who}"><span>${text}</span></div>`).join("")}
+      </div>
+      <p class="mgt-note">Enquanto o MGT IA não chega, você já pode <a href="agendar.html">agendar sua visita</a> pelo formulário do site ou falar com o museu na página de <a href="contato.html">contato</a>.</p>
+    </section>`);
+  const swap = document.getElementById("mgtSwap");
+  if (swap) {
+    const phrases = ["pergunte pro", "fale com o", "peça pro"];
+    let i = 0;
+    setInterval(() => {
+      swap.classList.add("swap-out");
+      setTimeout(() => {
+        i = (i + 1) % phrases.length;
+        swap.textContent = phrases[i];
+        swap.classList.remove("swap-out");
+      }, 350);
+    }, 2200);
+  }
+  const bubbles = document.querySelectorAll(".mgt-msg");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("show");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.35, rootMargin: "0px 0px -8% 0px" });
+    bubbles.forEach((b) => io.observe(b));
+  } else {
+    bubbles.forEach((b) => b.classList.add("show"));
+  }
+}
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
@@ -1627,3 +1689,4 @@ else if (page === "agendados") renderAgendados();
 else if (page === "contato") renderContato();
 else if (page === "privacidade") renderPrivacidade();
 else if (page === "termos") renderTermos();
+else if (page === "mgt-ia") renderMgtIa();
