@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.20.1 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 15:43</span>
+          <span>Versão: 1.21.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 15:51</span>
         </p>
       </div>
     </footer>`;
@@ -1834,6 +1834,12 @@ async function renderLivro(refreshed = false) {
         </div>
       </div>
       ${livro.sobre ? `<h2>Sobre o que fala</h2><div class="rich-text">${paragrafosHtml(livro.sobre)}</div>` : ""}
+      ${livro.imagens?.length ? `
+        <h2>Imagens do livro</h2>
+        <div class="livro-imagens">${livro.imagens.map((url, i) => `
+          <button type="button" class="livro-imagem" data-livro-imagem="${i}" aria-label="Ampliar imagem ${i + 1} de ${escapeHtml(livro.titulo)}">
+            <img src="${escapeHtml(url)}" alt="Imagem de ${escapeHtml(livro.titulo)}" loading="lazy" />
+          </button>`).join("")}</div>` : ""}
       ${livro.pdf ? `
         <h2>Leia o livro</h2>
         <p><a class="primary-button" href="${escapeHtml(livro.pdf)}" target="_blank" rel="noopener noreferrer">Ler em PDF ${icon("arrow", 17)}</a></p>
@@ -1846,6 +1852,11 @@ async function renderLivro(refreshed = false) {
         <p class="form-status" id="avaliacaoStatus" role="status">${minhaNota ? `Você avaliou com ${minhaNota} ${minhaNota === 1 ? "estrela" : "estrelas"}. Toque em outra estrela para trocar.` : ""}</p>
       </section>
     </article>`);
+  document.querySelectorAll("[data-livro-imagem]").forEach((button) => {
+    button.onclick = () => abrirFotoGaleria(
+      livro.imagens.map((url) => ({ foto: url, legenda: livro.titulo, creditos: "" })),
+      Number(button.dataset.livroImagem));
+  });
   document.querySelectorAll("[data-nota]").forEach((button) => {
     button.onclick = async () => {
       const nota = Number(button.dataset.nota);
@@ -1882,7 +1893,7 @@ function publicacoesFormItem(lista) {
     title: "Publicações",
     description: JSON.stringify({ publicacoes: true, lista }),
     image_url: "",
-    photos: lista.flatMap((livro) => [livro.capa, livro.pdf]).filter((url) => url && !String(url).startsWith("data:")),
+    photos: lista.flatMap((livro) => [livro.capa, livro.pdf, ...(livro.imagens || [])]).filter((url) => url && !String(url).startsWith("data:")),
     duration_text: "",
     starts_at: null,
     ends_at: null,
@@ -1895,16 +1906,25 @@ function publicacoesFormItem(lista) {
 // JSON guarda só a URL, nunca base64. Igual a popups e galeria.
 async function salvarPublicacoes(session, lista) {
   const pendentes = [];
-  lista.forEach((livro) => ["capa", "pdf"].forEach((campo) => {
-    if (String(livro[campo]).startsWith("data:")) pendentes.push({ livro, campo, valor: livro[campo] });
-  }));
+  lista.forEach((livro) => {
+    ["capa", "pdf"].forEach((campo) => {
+      if (String(livro[campo]).startsWith("data:")) pendentes.push({ livro, campo, valor: livro[campo] });
+    });
+    (livro.imagens || []).forEach((url, indice) => {
+      if (String(url).startsWith("data:")) pendentes.push({ livro, campo: "imagens", indice, valor: url });
+    });
+  });
   if (!pendentes.length) {
     await saveHistoriaItem(session, publicacoesFormItem(lista));
     return lista;
   }
   const comMarcadores = lista.map((livro) => {
-    const copia = { ...livro };
-    pendentes.forEach((pendente, i) => { if (pendente.livro === livro) copia[pendente.campo] = `__upload_${i}__`; });
+    const copia = { ...livro, imagens: [...(livro.imagens || [])] };
+    pendentes.forEach((pendente, i) => {
+      if (pendente.livro !== livro) return;
+      if (pendente.campo === "imagens") copia.imagens[pendente.indice] = `__upload_${i}__`;
+      else copia[pendente.campo] = `__upload_${i}__`;
+    });
     return copia;
   });
   const item = publicacoesFormItem(comMarcadores);
@@ -1917,8 +1937,12 @@ async function salvarPublicacoes(session, lista) {
     return lista;
   }
   const final = lista.map((livro) => {
-    const copia = { ...livro };
-    pendentes.forEach((pendente, i) => { if (pendente.livro === livro) copia[pendente.campo] = urls[i]; });
+    const copia = { ...livro, imagens: [...(livro.imagens || [])] };
+    pendentes.forEach((pendente, i) => {
+      if (pendente.livro !== livro) return;
+      if (pendente.campo === "imagens") copia.imagens[pendente.indice] = urls[i];
+      else copia[pendente.campo] = urls[i];
+    });
     return copia;
   });
   await saveHistoriaItem(session, publicacoesFormItem(final));
@@ -1937,8 +1961,17 @@ function renderEditarPublicacao() {
       <h1>${existing ? "Editar livro" : "Publicar livro"}</h1>
       <p class="page-intro">O livro aparece em Publicações, na biblioteca digital do site, com capa, descrição e leitura em PDF.</p>
       <form class="admin-form" id="livroForm">
-        <label>Capa do livro<input type="file" id="livroCapa" accept="image/*" /></label>
+        <label>Imagem da capa do livro<input type="file" id="livroCapa" accept="image/*" /></label>
+        <label>Ou link da imagem da capa<input id="livroCapaLink" placeholder="https://…" value="${escapeHtml(existing?.capa || "")}" /></label>
         ${existing?.capa ? `<img class="livro-capa-preview" src="${escapeHtml(existing.capa)}" alt="Capa atual" />` : ""}
+        <div class="livro-imagens-campo">
+          <span class="livro-imagens-titulo">Outras imagens do livro</span>
+          <p class="form-hint">Coloque várias imagens diferentes do livro: envie do aparelho ou cole os links, um por linha. Elas aparecem na página do livro e ampliam ao clicar.</p>
+          <div class="livro-imagens-lista" id="livroImagensLista"></div>
+          <label>Enviar imagens<input type="file" id="livroImagensArquivos" accept="image/*" multiple /></label>
+          <label>Ou links das imagens (um por linha)<textarea id="livroImagensLinks" rows="3" placeholder="https://…&#10;https://…"></textarea></label>
+          <button type="button" class="primary-button livro-imagens-adicionar" id="livroImagensAdicionar">Adicionar links</button>
+        </div>
         <label>Título<input id="livroTitulo" required placeholder="Ex.: História de São Pedro" value="${escapeHtml(existing?.titulo || "")}" /></label>
         <label>Descrição<textarea id="livroDescricao" rows="3" placeholder="Um resumo curto do livro">${escapeHtml(existing?.descricao || "")}</textarea></label>
         <div class="form-grid">
@@ -1952,6 +1985,36 @@ function renderEditarPublicacao() {
         <p class="form-status" id="livroStatus" role="status" hidden></p>
       </form>
     </section>`);
+  const imagensLivro = [...(existing?.imagens || [])];
+  const listaImagens = document.getElementById("livroImagensLista");
+  const desenharImagens = () => {
+    listaImagens.innerHTML = imagensLivro.length ? imagensLivro.map((url, i) => `
+      <span class="livro-imagem-mini">
+        <img src="${escapeHtml(url)}" alt="Imagem ${i + 1} do livro" />
+        <button type="button" data-remover-imagem="${i}" aria-label="Remover imagem ${i + 1}">×</button>
+      </span>`).join("") : '<p class="form-hint">Nenhuma imagem extra ainda.</p>';
+    listaImagens.querySelectorAll("[data-remover-imagem]").forEach((button) => {
+      button.onclick = () => { imagensLivro.splice(Number(button.dataset.removerImagem), 1); desenharImagens(); };
+    });
+  };
+  desenharImagens();
+  document.getElementById("livroImagensArquivos").addEventListener("change", async (event) => {
+    for (const arquivo of event.target.files) imagensLivro.push(await fileToDataUrl(arquivo));
+    event.target.value = "";
+    desenharImagens();
+  });
+  const pegarLinksImagens = () => document.getElementById("livroImagensLinks").value
+    .split(/\s+/).map((link) => link.trim()).filter(Boolean);
+  document.getElementById("livroImagensAdicionar").onclick = () => {
+    const links = pegarLinksImagens();
+    if (links.some((link) => !/^https?:\/\//i.test(link))) {
+      window.alert("Cada link de imagem precisa começar com https://");
+      return;
+    }
+    imagensLivro.push(...links);
+    document.getElementById("livroImagensLinks").value = "";
+    desenharImagens();
+  };
   document.getElementById("livroForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const status = document.getElementById("livroStatus");
@@ -1969,11 +2032,17 @@ function renderEditarPublicacao() {
       }
       const pdfLink = document.getElementById("livroPdfLink").value.trim();
       if (pdfLink && !/^https?:\/\//i.test(pdfLink)) throw new Error("O link do PDF precisa começar com https://");
+      const capaLink = document.getElementById("livroCapaLink").value.trim();
+      if (!capaArquivo && capaLink && !/^https?:\/\//i.test(capaLink)) throw new Error("O link da capa precisa começar com https://");
+      const linksRestantes = pegarLinksImagens();
+      if (linksRestantes.some((link) => !/^https?:\/\//i.test(link))) throw new Error("Cada link de imagem precisa começar com https://");
+      const imagens = [...imagensLivro, ...linksRestantes];
       const livro = {
         id: existing?.id || `livro-${Date.now().toString(36)}`,
         slug: existing?.slug || slugify(titulo),
         titulo,
-        capa: capaArquivo ? await fileToDataUrl(capaArquivo) : (existing?.capa || ""),
+        capa: capaArquivo ? await fileToDataUrl(capaArquivo) : capaLink,
+        imagens,
         descricao: document.getElementById("livroDescricao").value.trim(),
         ano: document.getElementById("livroAno").value.trim(),
         publicadoEm: document.getElementById("livroPublicadoEm").value || "",

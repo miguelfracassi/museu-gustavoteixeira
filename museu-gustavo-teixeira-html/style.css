@@ -1202,3 +1202,18 @@ img.popup-media { background: transparent; }
   .livro-pdf { height: 62vh; }
   .livro-nota { font-size: 38px; }
 }
+
+/* Publicações: várias imagens do livro (1.21.0) */
+.livro-imagens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 14px 0 8px; }
+.livro-imagem { border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 3px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.livro-imagem img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; transition: transform .35s ease; }
+.livro-imagem:hover img { transform: scale(1.04); }
+.livro-imagens-campo { display: grid; gap: 12px; }
+.livro-imagens-titulo { font-weight: 600; }
+.livro-imagens-lista { display: flex; flex-wrap: wrap; gap: 12px; }
+.livro-imagem-mini { position: relative; display: block; width: 110px; }
+.livro-imagem-mini img { width: 110px; height: 82px; object-fit: cover; border-radius: 3px; display: block; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+.livro-imagem-mini button { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--red); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
+.livro-imagens-adicionar { justify-self: start; }
+@media (max-width: 640px) { .livro-imagens { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
+.form-hint { color: var(--muted); font-size: 15px; margin: 0; }

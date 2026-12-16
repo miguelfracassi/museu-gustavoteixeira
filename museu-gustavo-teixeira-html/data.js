@@ -172,6 +172,7 @@ function publicacoesFromItem(item) {
     slug: String(livro.slug),
     titulo: String(livro.titulo),
     capa: String(livro.capa || ""),
+    imagens: Array.isArray(livro.imagens) ? livro.imagens.filter(Boolean).map(String) : [],
     descricao: String(livro.descricao || ""),
     ano: String(livro.ano || ""),
     publicadoEm: String(livro.publicadoEm || ""),
