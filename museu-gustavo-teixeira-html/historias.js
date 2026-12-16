@@ -142,7 +142,7 @@ const EXPOSICAO_LONGA_PADRAO = {
 
 const HISTORIAS = {
   museu: { slug: "historia-do-museu", page: "historia-do-museu.html", label: "O Museu", padrao: HISTORIA_MUSEU_PADRAO },
-  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "O Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO },
+  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO },
   longa: { slug: "exposicao-longa-duracao", page: "exposicoes/longa-duracao", label: "Exposição de Longa Duração", padrao: EXPOSICAO_LONGA_PADRAO }
 };
 

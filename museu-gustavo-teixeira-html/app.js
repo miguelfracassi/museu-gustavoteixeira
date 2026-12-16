@@ -141,7 +141,7 @@ function chrome(content) {
             </button>
             <div class="nav-dropdown">
               <a href="historia-do-museu.html">O Museu</a>
-              <a href="historia-gustavo-teixeira.html">O Gustavo Teixeira</a>
+              <a href="historia-gustavo-teixeira.html">Gustavo Teixeira</a>
             </div>
           </div>
           <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
@@ -178,7 +178,7 @@ function chrome(content) {
           </button>
           <div class="menu-submenu">
             <a href="historia-do-museu.html">O Museu</a>
-            <a href="historia-gustavo-teixeira.html">O Gustavo Teixeira</a>
+            <a href="historia-gustavo-teixeira.html">Gustavo Teixeira</a>
           </div>
         </div>
         <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.19.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 15:16</span>
+          <span>Versão: 1.19.1 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 15:25</span>
         </p>
       </div>
     </footer>`;
@@ -852,11 +852,11 @@ async function renderPainel() {
             <div class="panel-item">
               <div>
                 <strong>Histórias e Exposição de Longa Duração</strong>
-                <span>O Museu, O Gustavo Teixeira e Exposição de Longa Duração</span>
+                <span>O Museu, Gustavo Teixeira e Exposição de Longa Duração</span>
               </div>
               <div class="panel-actions">
                 <a href="editar-historia.html?historia=museu">O Museu</a>
-                <a href="editar-historia.html?historia=gustavo">O Gustavo Teixeira</a>
+                <a href="editar-historia.html?historia=gustavo">Gustavo Teixeira</a>
                 <a href="editar-historia.html?historia=longa">Exposição de Longa Duração</a>
               </div>
             </div>
@@ -1281,7 +1281,7 @@ function renderEditarConteudos() {
         <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
         <span class="eyebrow">Área do funcionário · Conteúdos do site</span>
         <h1>Editar conteúdos do site</h1>
-        <p class="page-intro">Altere os textos fixos das seções e páginas. Ao salvar, o site público é atualizado. O Museu e O Gustavo Teixeira são editados na seção Histórias do painel.</p>
+        <p class="page-intro">Altere os textos fixos das seções e páginas. Ao salvar, o site público é atualizado. O Museu e Gustavo Teixeira são editados na seção Histórias do painel.</p>
         <form class="admin-form" id="conteudosForm">
           ${CONTEUDOS_CAMPOS.map(([secao, campos]) => `
             <h2 class="conteudos-secao">${escapeHtml(secao)}</h2>
