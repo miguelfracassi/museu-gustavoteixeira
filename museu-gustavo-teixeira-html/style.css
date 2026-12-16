@@ -69,7 +69,7 @@ h4, h5, h6 { font-family: "Rawline", Arial, Helvetica, sans-serif; font-weight: 
 .menu-button { display: none; margin-left: auto; border: 0; background: transparent; color: #333; cursor: pointer; padding: 8px; }
 
 .hero { background: #fff; }
-.hero-video { width: 100%; height: auto; aspect-ratio: 1280 / 540; object-fit: cover; background: #000; display: block; }
+.hero-video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #000; display: block; }
 .hero-bar {
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;

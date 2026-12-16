@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.21.2 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 16:05</span>
+          <span>Versão: 1.22.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 16:20</span>
         </p>
       </div>
     </footer>`;
@@ -345,7 +345,7 @@ async function renderHome(refreshed = false) {
 
   chrome(`
     <section class="hero">
-      <video class="hero-video" src="images/museu-video.mp4" autoplay preload="auto" fetchpriority="high" muted loop playsinline aria-label="Vídeo aéreo do Museu Municipal Gustavo Teixeira"></video>
+      <video class="hero-video" src="images/museu-video-novo.mp4" autoplay preload="auto" fetchpriority="high" muted loop playsinline aria-label="Vídeo aéreo do Museu Municipal Gustavo Teixeira"></video>
       <div class="hero-bar">
         <div>
           <h1 data-conteudo="homeTitulo">${escapeHtml(c.homeTitulo)}</h1>
@@ -1905,6 +1905,8 @@ function publicacoesFormItem(lista) {
 // Capa/PDF novos (data URL) sobem para o Storage pelo campo photos da API e o
 // JSON guarda só a URL, nunca base64. Igual a popups e galeria.
 async function salvarPublicacoes(session, lista) {
+  // Envia capa, imagens e PDF UM POR VEZ: juntos em base64 estouram o
+  // limite de tamanho da Vercel (~4,5 MB) e nada salva.
   const pendentes = [];
   lista.forEach((livro) => {
     ["capa", "pdf"].forEach((campo) => {
@@ -1914,37 +1916,24 @@ async function salvarPublicacoes(session, lista) {
       if (String(url).startsWith("data:")) pendentes.push({ livro, campo: "imagens", indice, valor: url });
     });
   });
-  if (!pendentes.length) {
-    await saveHistoriaItem(session, publicacoesFormItem(lista));
-    return lista;
+  const final = lista.map((livro) => ({ ...livro, imagens: [...(livro.imagens || [])] }));
+  for (const pendente of pendentes) {
+    const item = publicacoesFormItem(final.map((livro) => ({
+      ...livro,
+      capa: String(livro.capa).startsWith("data:") ? "" : livro.capa,
+      pdf: String(livro.pdf).startsWith("data:") ? "" : livro.pdf,
+      imagens: (livro.imagens || []).filter((url) => !String(url).startsWith("data:"))
+    })));
+    item.photos = [pendente.valor];
+    const saved = await saveHistoriaItem(session, item);
+    const url = Array.isArray(saved?.photos) ? saved.photos[0] : "";
+    if (!url || String(url).startsWith("data:")) {
+      throw new Error("Um arquivo do livro não subiu. Tente de novo ou use o link do arquivo.");
+    }
+    const alvo = final[lista.indexOf(pendente.livro)];
+    if (pendente.campo === "imagens") alvo.imagens[pendente.indice] = url;
+    else alvo[pendente.campo] = url;
   }
-  const comMarcadores = lista.map((livro) => {
-    const copia = { ...livro, imagens: [...(livro.imagens || [])] };
-    pendentes.forEach((pendente, i) => {
-      if (pendente.livro !== livro) return;
-      if (pendente.campo === "imagens") copia.imagens[pendente.indice] = `__upload_${i}__`;
-      else copia[pendente.campo] = `__upload_${i}__`;
-    });
-    return copia;
-  });
-  const item = publicacoesFormItem(comMarcadores);
-  item.photos = pendentes.map((pendente) => pendente.valor);
-  const saved = await saveHistoriaItem(session, item);
-  const urls = Array.isArray(saved?.photos) ? saved.photos : [];
-  const subiu = urls.length === pendentes.length && urls.every((url) => url && !String(url).startsWith("data:"));
-  if (!subiu) {
-    saveLocalItem("noticias", publicacoesFormItem(lista));
-    return lista;
-  }
-  const final = lista.map((livro) => {
-    const copia = { ...livro, imagens: [...(livro.imagens || [])] };
-    pendentes.forEach((pendente, i) => {
-      if (pendente.livro !== livro) return;
-      if (pendente.campo === "imagens") copia.imagens[pendente.indice] = urls[i];
-      else copia[pendente.campo] = urls[i];
-    });
-    return copia;
-  });
   await saveHistoriaItem(session, publicacoesFormItem(final));
   return final;
 }

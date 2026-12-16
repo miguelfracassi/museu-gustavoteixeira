@@ -137,7 +137,7 @@ export default async function handler(request, response) {
       const busca = await fetch(`${url}/rest/v1/${table}?slug=eq.${encodeURIComponent(payload.slug)}&select=slug`, {
         headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey }
       });
-      if (!busca.ok) return response.status(500).json({ error: "Não foi possível salvar. Tente de novo." });
+      if (!busca.ok) return response.status(500).json({ error: `Não foi possível salvar (banco respondeu ${busca.status}).` });
       const existentes = await busca.json().catch(() => []);
       const existe = Array.isArray(existentes) && existentes.length > 0;
       result = existe
@@ -159,7 +159,7 @@ export default async function handler(request, response) {
       });
     }
     const data = await result.json().catch(() => []);
-    if (!result.ok) return response.status(500).json({ error: "Não foi possível salvar. Tente de novo." });
+    if (!result.ok) return response.status(500).json({ error: `Não foi possível salvar (banco respondeu ${result.status}: ${String(data?.message || data?.hint || "").slice(0, 160)}).` });
     return response.status(200).json({ item: Array.isArray(data) ? data[0] : data });
   } catch (error) {
     return response.status(500).json({ error: error.message || "Erro ao salvar." });
