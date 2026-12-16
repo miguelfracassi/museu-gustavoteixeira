@@ -2,6 +2,12 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/exposicoes/longa-duracao", "destination": "/exposicao-longa-duracao" }
+    { "source": "/exposicoes/longa-duracao", "destination": "/exposicao-longa-duracao" },
+    { "source": "/password-reset/sucesso", "destination": "/password-reset" },
+    { "source": "/password-reset/:email", "destination": "/password-reset" }
+  ],
+  "headers": [
+    { "source": "/password-reset/:path*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/password-reset", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
   ]
 }

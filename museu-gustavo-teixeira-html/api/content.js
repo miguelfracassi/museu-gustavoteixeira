@@ -44,7 +44,7 @@ export default async function handler(request, response) {
   const { url, serviceKey, anonKey, configured } = supabaseConfig();
 
   if (request.method === "GET") {
-    const role = roleForPassword(request.headers["x-admin-password"]);
+    const role = await roleForPassword(request.headers["x-admin-password"]);
     // Secretária só lê solicitações de contato e agendamento.
     if (role === "secretaria" && type !== "contatos" && type !== "excursoes") {
       return response.status(403).json({ error: "Acesso não permitido para este perfil.", items: [] });
@@ -58,7 +58,7 @@ export default async function handler(request, response) {
       headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey }
     });
     if (!result.ok) return response.status(200).json({ items: [], configured: true });
-    const items = await result.json();
+    const items = (await result.json()).filter((item) => item.slug !== "senhas-funcionarios");
     // Agendamentos têm dados pessoais: sem login de funcionário, só as datas
     // ocupadas saem daqui (é o que o calendário público precisa contar).
     if (type === "excursoes" && !role) {
@@ -69,7 +69,7 @@ export default async function handler(request, response) {
 
   if (request.method === "DELETE") {
     const { password } = request.body || {};
-    const role = roleForPassword(password);
+    const role = await roleForPassword(password);
     if (role === "secretaria") {
       return response.status(403).json({ error: "Acesso somente leitura para este perfil." });
     }
@@ -92,7 +92,7 @@ export default async function handler(request, response) {
   // Agendamento de grupo e contato são formulários públicos: qualquer visitante envia,
   // mas sem senha de funcionário só dá para criar um registro novo, nunca editar outro.
   const publicForm = type === "excursoes" || type === "contatos";
-  const role = roleForPassword(password);
+  const role = await roleForPassword(password);
   if (role === "secretaria") {
     return response.status(403).json({ error: "Acesso somente leitura para este perfil." });
   }

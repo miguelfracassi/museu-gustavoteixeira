@@ -21,7 +21,8 @@ function slugify(text = "") {
 const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira", "exposicao-longa-duracao"];
 const CONTEUDOS_SLUG = "conteudos-do-site";
 const POPUPS_SLUG = "popups-do-site";
-const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG];
+const SENHAS_SLUG = "senhas-funcionarios";
+const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
 const isReservedNoticiaSlug = (slug) => RESERVED_NOTICIA_SLUGS.includes(slug);
 const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isReservedNoticiaSlug(item.slug)) : items;
