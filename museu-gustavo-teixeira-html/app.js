@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.16.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 10:09</span>
+          <span>Versão: 1.17.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 10:29</span>
         </p>
       </div>
     </footer>`;
@@ -389,6 +389,8 @@ async function renderHome(refreshed = false) {
       ${grid("oficinas", oficinas, 3)}
     </section>
 
+    ${galeriaHomeHtml()}
+
     <section class="section">
       ${sectionHeader(c.secaoNoticiasEyebrow, c.secaoNoticiasTitulo, "noticias.html", "secaoNoticiasEyebrow", "secaoNoticiasTitulo")}
       ${grid("noticias", noticias, 3)}
@@ -421,8 +423,8 @@ async function renderHome(refreshed = false) {
     const remote = await Promise.all([
       fetchItems("exposicoes"), fetchItems("oficinas"), fetchItems("noticias")
     ]);
-    const before = [exposicoes, oficinas, noticias].map((list) => list.map((item) => item.slug).join(",")).join("|");
-    const after = remote.map((list, i) => publicItems(["exposicoes","oficinas","noticias"][i], list).map((item) => item.slug).join(",")).join("|");
+    const before = [exposicoes, oficinas, noticias].map((list) => list.map((item) => item.slug).join(",")).join("|") + "#" + JSON.stringify(galeriaAtuais());
+    const after = remote.map((list, i) => publicItems(["exposicoes","oficinas","noticias"][i], list).map((item) => item.slug).join(",")).join("|") + "#" + JSON.stringify(galeriaFromItem(remote[2].find((item) => item.slug === GALERIA_SLUG)) ?? GALERIA_PADRAO);
     if (before !== after) renderHome(true);
   }
 }
@@ -469,7 +471,8 @@ async function renderList(type, refreshed = false) {
 async function renderDetail(type, refreshed = false) {
   const slug = params.get("slug") || "";
   if (type === "noticias" && isReservedNoticiaSlug(slug)) {
-    window.location.href = slug === CONTEUDOS_SLUG || slug === POPUPS_SLUG ? "index.html"
+    window.location.href = slug === GALERIA_SLUG ? "galeria-de-fotos.html"
+      : slug === CONTEUDOS_SLUG || slug === POPUPS_SLUG || slug === SENHAS_SLUG ? "index.html"
       : slug === "exposicao-longa-duracao" ? "exposicoes/longa-duracao"
       : slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
     return;
@@ -889,6 +892,20 @@ async function renderPainel() {
               </div>
             </div>`).join("")}</div>` : '<p class="empty-state">Nenhum popup cadastrado ainda.</p>'}
         </div>
+        <div class="panel-section">
+          <div class="section-header"><h2>Galeria de fotos</h2><a class="more-button" href="galeria-de-fotos.html">Ver galeria</a></div>
+          <form id="galeriaForm" class="galeria-form">
+            <label>Foto<input type="file" id="galeriaArquivo" accept="image/*" required /></label>
+            <label>Legenda<input type="text" id="galeriaLegenda" maxlength="120" placeholder="Ex.: Fachada do museu" /></label>
+            <button class="more-button" type="submit" id="galeriaSubmit">+ Adicionar foto</button>
+            <p class="form-status" id="galeriaStatus" hidden></p>
+          </form>
+          ${galeriaAtuais().length ? `<div class="panel-list">${galeriaAtuais().map((foto) => `
+            <div class="panel-item">
+              <div class="galeria-panel-item"><img src="${escapeHtml(foto.foto)}" alt="" loading="lazy" /><div><strong>${escapeHtml(foto.legenda || "Foto sem legenda")}</strong></div></div>
+              <div class="panel-actions"><button type="button" data-galeria-excluir="${escapeHtml(foto.id)}">Excluir</button></div>
+            </div>`).join("")}</div>` : '<p class="empty-state">Nenhuma foto na galeria ainda.</p>'}
+        </div>
         ${types.map((type) => {
           const items = publicItems(type, initialItems(type));
           return `
@@ -954,6 +971,37 @@ async function renderPainel() {
         try { await salvarPopups(session, lista); } catch { window.alert("Não foi possível excluir. Tente de novo."); }
         draw();
       };
+    });
+    document.querySelectorAll("[data-galeria-excluir]").forEach((button) => {
+      button.onclick = async () => {
+        if (!window.confirm("Excluir esta foto da galeria?")) return;
+        button.disabled = true;
+        try { await salvarGaleria(session, galeriaAtuais().filter((foto) => foto.id !== button.dataset.galeriaExcluir)); }
+        catch { window.alert("Não foi possível excluir. Tente de novo."); }
+        draw();
+      };
+    });
+    document.getElementById("galeriaForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = document.getElementById("galeriaSubmit");
+      const status = document.getElementById("galeriaStatus");
+      submit.disabled = true;
+      status.hidden = false;
+      status.textContent = "Enviando foto…";
+      try {
+        const arquivo = document.getElementById("galeriaArquivo").files[0];
+        if (!arquivo) throw new Error("Escolha a foto.");
+        const foto = {
+          id: `foto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          foto: await fileToDataUrl(arquivo),
+          legenda: document.getElementById("galeriaLegenda").value.trim()
+        };
+        await salvarGaleria(session, [...galeriaAtuais(), foto]);
+        draw();
+      } catch (error) {
+        status.textContent = error.message || "Não foi possível adicionar a foto.";
+        submit.disabled = false;
+      }
     });
   };
   draw();
@@ -1522,6 +1570,139 @@ function renderEditarPopup() {
   }).catch(() => {});
 }
 
+
+// ---- Galeria de fotos ----
+function galeriaHomeHtml() {
+  const fotos = galeriaAtuais();
+  if (!fotos.length) return "";
+  const faixa = (copia) => fotos.map((foto) => `
+    <a class="galeria-faixa-foto${copia ? " galeria-faixa-copia" : ""}" href="galeria-de-fotos.html"${copia ? ' aria-hidden="true" tabindex="-1"' : ""}>
+      <img src="${escapeHtml(foto.foto)}" alt="${copia ? "" : escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />
+    </a>`).join("");
+  return `
+    <section class="section galeria-home">
+      ${sectionHeader("Conheça o museu", "Galeria de fotos", "galeria-de-fotos.html")}
+      <div class="galeria-faixa" aria-label="Fotos do museu passando">
+        <div class="galeria-faixa-track" style="--galeria-duracao:${Math.max(24, fotos.length * 5)}s">${faixa(false)}${faixa(true)}</div>
+      </div>
+    </section>`;
+}
+
+function galeriaFormItem(lista) {
+  return {
+    slug: GALERIA_SLUG,
+    title: "Galeria de fotos",
+    description: JSON.stringify({ galeria: true, lista }),
+    image_url: "",
+    photos: lista.map((foto) => foto.foto).filter((foto) => foto && !String(foto).startsWith("data:")),
+    duration_text: "",
+    starts_at: null,
+    ends_at: null,
+    author: "",
+    created_at: new Date().toISOString()
+  };
+}
+
+// Igual aos popups: foto nova (data URL) sobe para o Storage pelo campo
+// photos da API e o JSON guarda só a URL, nunca base64.
+async function salvarGaleria(session, lista) {
+  const pendentes = lista.filter((foto) => String(foto.foto).startsWith("data:"));
+  if (!pendentes.length) {
+    await saveHistoriaItem(session, galeriaFormItem(lista));
+    return lista;
+  }
+  const comMarcadores = lista.map((foto) => String(foto.foto).startsWith("data:")
+    ? { ...foto, foto: `__upload_${pendentes.indexOf(foto)}__` }
+    : foto);
+  const item = galeriaFormItem(comMarcadores);
+  item.photos = pendentes.map((foto) => foto.foto);
+  const saved = await saveHistoriaItem(session, item);
+  const urls = Array.isArray(saved?.photos) ? saved.photos : [];
+  const subiu = urls.length === pendentes.length && urls.every((url) => url && !String(url).startsWith("data:"));
+  if (!subiu) {
+    saveLocalItem("noticias", galeriaFormItem(lista));
+    return lista;
+  }
+  const final = lista.map((foto) => String(foto.foto).startsWith("data:")
+    ? { ...foto, foto: urls[pendentes.indexOf(foto)] }
+    : foto);
+  await saveHistoriaItem(session, galeriaFormItem(final));
+  return final;
+}
+
+async function renderGaleria(refreshed = false) {
+  const fotos = galeriaAtuais();
+  chrome(`
+    <section class="page-shell">
+      <span class="eyebrow">Conheça o museu</span>
+      <h1>Galeria de fotos</h1>
+      <p class="page-intro">Fotos do prédio, das salas e do acervo do Museu Municipal Gustavo Teixeira. Clique numa foto para ver maior.</p>
+      ${fotos.length ? `<div class="galeria-grid">${fotos.map((foto, i) => `
+        <button type="button" class="galeria-item" data-galeria-abrir="${i}" aria-label="Ampliar foto: ${escapeHtml(foto.legenda || "Foto do museu")}">
+          <img src="${escapeHtml(foto.foto)}" alt="${escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />
+          ${foto.legenda ? `<span>${escapeHtml(foto.legenda)}</span>` : ""}
+        </button>`).join("")}</div>` : '<p class="empty-state">Ops, nada foi configurado aqui!</p>'}
+    </section>`);
+  document.querySelectorAll("[data-galeria-abrir]").forEach((button) => {
+    button.onclick = () => abrirFotoGaleria(fotos, Number(button.dataset.galeriaAbrir));
+  });
+  if (!refreshed) {
+    const items = await fetchItems("noticias").catch(() => null);
+    if (items) {
+      const remota = galeriaFromItem(items.find((item) => item.slug === GALERIA_SLUG)) ?? GALERIA_PADRAO;
+      if (JSON.stringify(remota) !== JSON.stringify(fotos)) renderGaleria(true);
+    }
+  }
+}
+
+function abrirFotoGaleria(fotos, indice) {
+  document.querySelector(".galeria-lightbox")?.remove();
+  let atual = indice;
+  const overlay = document.createElement("div");
+  overlay.className = "galeria-lightbox";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Foto ampliada da galeria");
+  overlay.innerHTML = `
+    <figure class="galeria-lightbox-figura">
+      <img alt="" />
+      <figcaption></figcaption>
+    </figure>
+    <button type="button" class="galeria-lightbox-fechar" aria-label="Fechar">×</button>
+    ${fotos.length > 1 ? `
+    <button type="button" class="galeria-lightbox-seta galeria-lightbox-anterior" aria-label="Foto anterior">‹</button>
+    <button type="button" class="galeria-lightbox-seta galeria-lightbox-proxima" aria-label="Próxima foto">›</button>` : ""}`;
+  document.body.appendChild(overlay);
+  document.body.classList.add("menu-open");
+  const img = overlay.querySelector("img");
+  const legenda = overlay.querySelector("figcaption");
+  const mostrar = () => {
+    const foto = fotos[atual];
+    img.src = foto.foto;
+    img.alt = foto.legenda || "Foto do museu";
+    legenda.textContent = foto.legenda || "";
+    legenda.hidden = !foto.legenda;
+  };
+  const fechar = () => {
+    overlay.remove();
+    document.body.classList.remove("menu-open");
+    document.removeEventListener("keydown", teclado);
+  };
+  const passo = (delta) => { atual = (atual + delta + fotos.length) % fotos.length; mostrar(); };
+  const teclado = (event) => {
+    if (event.key === "Escape") fechar();
+    else if (event.key === "ArrowLeft") passo(-1);
+    else if (event.key === "ArrowRight") passo(1);
+  };
+  overlay.querySelector(".galeria-lightbox-fechar").onclick = fechar;
+  overlay.querySelector(".galeria-lightbox-anterior")?.addEventListener("click", () => passo(-1));
+  overlay.querySelector(".galeria-lightbox-proxima")?.addEventListener("click", () => passo(1));
+  overlay.addEventListener("click", (event) => { if (event.target === overlay) fechar(); });
+  document.addEventListener("keydown", teclado);
+  mostrar();
+  overlay.querySelector(".galeria-lightbox-fechar").focus();
+}
+
 function renderPrivacidade() {
   chrome(`
     <section class="page-shell narrow">
@@ -1692,3 +1873,4 @@ else if (page === "contato") renderContato();
 else if (page === "privacidade") renderPrivacidade();
 else if (page === "termos") renderTermos();
 else if (page === "mgt-ia") renderMgtIa();
+else if (page === "galeria-de-fotos") renderGaleria();

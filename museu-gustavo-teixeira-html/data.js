@@ -22,7 +22,8 @@ const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira", "ex
 const CONTEUDOS_SLUG = "conteudos-do-site";
 const POPUPS_SLUG = "popups-do-site";
 const SENHAS_SLUG = "senhas-funcionarios";
-const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG];
+const GALERIA_SLUG = "galeria-de-fotos";
+const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG, GALERIA_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
 const isReservedNoticiaSlug = (slug) => RESERVED_NOTICIA_SLUGS.includes(slug);
 const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isReservedNoticiaSlug(item.slug)) : items;
@@ -126,6 +127,34 @@ function popupsItemFromCache() {
 
 function popupsAtuais() {
   return popupsFromItem(popupsItemFromCache());
+}
+
+
+// Galeria de fotos: lista guardada como registro de "noticias" com slug fixo,
+// JSON no description. Sem registro salvo, valem as fotos iniciais do site.
+const GALERIA_PADRAO = [
+  { id: "galeria-fachada", foto: "images/galeria-fachada.webp", legenda: "Fachada do museu" },
+  { id: "galeria-quadros", foto: "images/galeria-quadros.webp", legenda: "Quadros da exposição" },
+  { id: "galeria-patio", foto: "images/galeria-patio.webp", legenda: "Pátio interno" },
+  { id: "galeria-carro-de-boi", foto: "images/galeria-carro-de-boi.webp", legenda: "Carro de boi" },
+  { id: "galeria-acervo", foto: "images/galeria-acervo.webp", legenda: "Acervo do museu" },
+  { id: "galeria-sala-aula", foto: "images/galeria-sala-aula.webp", legenda: "Sala de aula antiga" },
+  { id: "galeria-retratos", foto: "images/galeria-retratos.webp", legenda: "Retratos e documentos" },
+  { id: "galeria-quarto", foto: "images/galeria-quarto.webp", legenda: "Quarto antigo" }
+];
+
+function galeriaFromItem(item) {
+  if (!item) return null;
+  let dados = {};
+  try { dados = JSON.parse(item.description || "{}"); } catch { return null; }
+  if (!dados || dados.galeria !== true || !Array.isArray(dados.lista)) return null;
+  return dados.lista.filter((foto) => foto && foto.id && foto.foto)
+    .map((foto) => ({ id: String(foto.id), foto: String(foto.foto), legenda: String(foto.legenda || "") }));
+}
+
+function galeriaAtuais() {
+  const salva = galeriaFromItem(initialItems("noticias").find((item) => item.slug === GALERIA_SLUG));
+  return salva === null ? GALERIA_PADRAO : salva;
 }
 
 // "agora" é a hora de São Paulo (saoPauloNow no app.js); início/fim são
