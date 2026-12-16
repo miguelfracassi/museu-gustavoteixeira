@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.21.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 15:51</span>
+          <span>Versão: 1.21.1 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 15:54</span>
         </p>
       </div>
     </footer>`;
@@ -802,18 +802,6 @@ async function renderPainelSecretaria(session) {
         <h1>Bem vindo(a), Secretária GT</h1>
         <p class="page-intro">Aqui você vê as solicitações de agendamento e as mensagens de contato recebidas pelo site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
-        <div class="panel-section">
-          <div class="section-header"><h2>Publicações</h2><a class="more-button" href="publicar-livro.html">+ Publicar livro</a></div>
-          ${publicacoesAtuais().length ? `<div class="panel-list">${publicacoesAtuais().map((livro) => `
-            <div class="panel-item">
-              <div class="galeria-panel-item">${livro.capa ? `<img src="${escapeHtml(livro.capa)}" alt="" loading="lazy" />` : ""}<div><strong>${escapeHtml(livro.titulo)}</strong><span class="galeria-panel-creditos">${escapeHtml([livro.ano, livro.avaliacaoVotos ? `${mediaAvaliacao(livro).toFixed(1).replace(".", ",")} ★ (${livro.avaliacaoVotos})` : ""].filter(Boolean).join(" · "))}</span></div></div>
-              <div class="panel-actions">
-                <a href="blib-digital/${encodeURIComponent(livro.slug)}">Ver</a>
-                <a href="publicar-livro.html?edit=${encodeURIComponent(livro.slug)}">Editar</a>
-                <button type="button" data-livro-excluir="${escapeHtml(livro.slug)}">Excluir</button>
-              </div>
-            </div>`).join("")}</div>` : '<p class="empty-state">Nenhum livro publicado ainda.</p>'}
-        </div>
         ${types.map((type) => {
           const items = initialItems(type);
           return `
@@ -852,6 +840,18 @@ async function renderPainel() {
         <h1>Painel do funcionário</h1>
         <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
+        <div class="panel-section">
+          <div class="section-header"><h2>Publicações</h2><a class="primary-button publicar-livro-destaque" href="publicar-livro.html">+ Publicar livro</a></div>
+          ${publicacoesAtuais().length ? `<div class="panel-list">${publicacoesAtuais().map((livro) => `
+            <div class="panel-item">
+              <div class="galeria-panel-item">${livro.capa ? `<img src="${escapeHtml(livro.capa)}" alt="" loading="lazy" />` : ""}<div><strong>${escapeHtml(livro.titulo)}</strong><span class="galeria-panel-creditos">${escapeHtml([livro.ano, livro.avaliacaoVotos ? `${mediaAvaliacao(livro).toFixed(1).replace(".", ",")} ★ (${livro.avaliacaoVotos})` : ""].filter(Boolean).join(" · "))}</span></div></div>
+              <div class="panel-actions">
+                <a href="blib-digital/${encodeURIComponent(livro.slug)}">Ver</a>
+                <a href="publicar-livro.html?edit=${encodeURIComponent(livro.slug)}">Editar</a>
+                <button type="button" data-livro-excluir="${escapeHtml(livro.slug)}">Excluir</button>
+              </div>
+            </div>`).join("")}</div>` : '<p class="empty-state">Nenhum livro publicado ainda. Clique em + Publicar livro para publicar o primeiro.</p>'}
+        </div>
         <div class="panel-section">
           <div class="section-header"><h2>Conteúdos do site</h2><a class="more-button" href="editar-conteudos.html">Editar conteúdos</a></div>
           <div class="panel-list">
