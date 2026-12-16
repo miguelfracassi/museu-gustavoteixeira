@@ -229,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.18.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 10:36</span>
+          <span>Versão: 1.19.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 15:16</span>
         </p>
       </div>
     </footer>`;
