@@ -19,9 +19,9 @@ function supabaseConfig() {
 async function uploadDataUrl(dataUrl, folder) {
   const { url, serviceKey } = supabaseConfig();
   const bucket = process.env.SUPABASE_STORAGE_BUCKET || "museum-media";
-  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || "");
+  const match = /^data:((?:image|video)\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || "");
   if (!match) return dataUrl || "";
-  const extension = match[1].split("/")[1].replace("jpeg", "jpg");
+  const extension = match[1].split("/")[1].replace("jpeg", "jpg").replace("quicktime", "mov").replace(/[^a-z0-9]/gi, "");
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
   const result = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
     method: "POST",
@@ -33,7 +33,7 @@ async function uploadDataUrl(dataUrl, folder) {
     },
     body: Buffer.from(match[2], "base64")
   });
-  if (!result.ok) throw new Error("Não foi possível enviar a imagem para o Supabase Storage.");
+  if (!result.ok) throw new Error("Não foi possível enviar a mídia para o Supabase Storage. Se for vídeo, use um arquivo curto e leve.");
   return `${url}/storage/v1/object/public/${bucket}/${path}`;
 }
 

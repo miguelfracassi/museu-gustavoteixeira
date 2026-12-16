@@ -20,7 +20,8 @@ function slugify(text = "") {
 // slugs fixos; elas nunca aparecem nas listagens públicas de notícias.
 const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira", "exposicao-longa-duracao"];
 const CONTEUDOS_SLUG = "conteudos-do-site";
-const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG];
+const POPUPS_SLUG = "popups-do-site";
+const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
 const isReservedNoticiaSlug = (slug) => RESERVED_NOTICIA_SLUGS.includes(slug);
 const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isReservedNoticiaSlug(item.slug)) : items;
@@ -106,6 +107,33 @@ function conteudosItemFromCache() {
 
 function conteudosAtuais() {
   return conteudosFromItem(conteudosItemFromCache()) || CONTEUDOS_PADRAO;
+}
+
+// Popups do site: lista guardada como registro de "noticias" com slug fixo,
+// JSON no description. A mídia fica em URL do Storage (campo media de cada popup).
+function popupsFromItem(item) {
+  if (!item) return [];
+  let dados = {};
+  try { dados = JSON.parse(item.description || "{}"); } catch { return []; }
+  if (!dados || dados.popups !== true || !Array.isArray(dados.lista)) return [];
+  return dados.lista.filter((popup) => popup && popup.id && popup.media);
+}
+
+function popupsItemFromCache() {
+  return initialItems("noticias").find((item) => item.slug === POPUPS_SLUG) || null;
+}
+
+function popupsAtuais() {
+  return popupsFromItem(popupsItemFromCache());
+}
+
+// "agora" é a hora de São Paulo (saoPauloNow no app.js); início/fim são
+// horários locais do museu. Sem data = sem limite naquele lado.
+function popupStatus(popup, agora) {
+  if (!popup.ativo) return "desativado";
+  if (popup.inicio && agora < new Date(popup.inicio)) return "agendado";
+  if (popup.fim && agora > new Date(popup.fim)) return "expirado";
+  return "ativo";
 }
 
 const SEED = {

@@ -122,6 +122,7 @@ function refreshConteudos() {
   fetchItems("noticias").then((items) => {
     const edited = conteudosFromItem(items.find((item) => item.slug === CONTEUDOS_SLUG));
     if (edited) applyConteudos(edited);
+    verificarPopups(popupsFromItem(items.find((item) => item.slug === POPUPS_SLUG)));
   }).catch(() => {});
 }
 
@@ -228,8 +229,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.12.1 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 22:32</span>
+          <span>Versão: 1.13.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 00:43</span>
         </p>
       </div>
     </footer>`;
@@ -292,6 +293,7 @@ function chrome(content) {
     if (footer) footer.textContent = current.label;
   }, 30000);
   refreshConteudos();
+  verificarPopups(popupsAtuais());
 }
 
 function cardImage(item, large = false) {
@@ -456,7 +458,7 @@ async function renderList(type, refreshed = false) {
 async function renderDetail(type, refreshed = false) {
   const slug = params.get("slug") || "";
   if (type === "noticias" && isReservedNoticiaSlug(slug)) {
-    window.location.href = slug === CONTEUDOS_SLUG ? "index.html"
+    window.location.href = slug === CONTEUDOS_SLUG || slug === POPUPS_SLUG ? "index.html"
       : slug === "exposicao-longa-duracao" ? "exposicoes/longa-duracao"
       : slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
     return;
@@ -860,6 +862,22 @@ async function renderPainel() {
               </div>
             </div>`).join("")}</div>
         </div>
+        <div class="panel-section">
+          <div class="section-header"><h2>Popups</h2><a class="more-button" href="editar-popup.html">+ Novo popup</a></div>
+          ${popupsAtuais().length ? `<div class="panel-list">${popupsAtuais().map((popup) => `
+            <div class="panel-item">
+              <div>
+                <strong>${escapeHtml(popup.titulo || "Popup sem título")}</strong>
+                <span>${escapeHtml(POPUP_TIPO_LABEL[popup.tipo] || "Imagem")} · ${escapeHtml(POPUP_STATUS_LABEL[popupStatus(popup, saoPauloNow())])} · ${escapeHtml(popupPeriodoTexto(popup))}</span>
+              </div>
+              <div class="panel-actions">
+                <button type="button" data-popup-ver="${escapeHtml(popup.id)}">Ver</button>
+                <a href="editar-popup.html?id=${encodeURIComponent(popup.id)}">Editar</a>
+                <button type="button" data-popup-alternar="${escapeHtml(popup.id)}">${popup.ativo ? "Desativar" : "Ativar"}</button>
+                <button type="button" data-popup-excluir="${escapeHtml(popup.id)}">Excluir</button>
+              </div>
+            </div>`).join("")}</div>` : '<p class="empty-state">Nenhum popup cadastrado ainda.</p>'}
+        </div>
         ${types.map((type) => {
           const items = publicItems(type, initialItems(type));
           return `
@@ -898,6 +916,30 @@ async function renderPainel() {
           body: JSON.stringify({ password: session.password || "" })
         }).catch(() => null);
         deleteLocalItem(type, slug);
+        draw();
+      };
+    });
+    document.querySelectorAll("[data-popup-ver]").forEach((button) => {
+      button.onclick = () => {
+        const popup = popupsAtuais().find((item) => item.id === button.dataset.popupVer);
+        if (popup) mostrarPopup(popup, { forcar: true });
+      };
+    });
+    document.querySelectorAll("[data-popup-alternar]").forEach((button) => {
+      button.onclick = async () => {
+        const lista = popupsAtuais().map((item) => item.id === button.dataset.popupAlternar
+          ? { ...item, ativo: !item.ativo, atualizadoEm: new Date().toISOString() } : item);
+        button.disabled = true;
+        try { await salvarPopups(session, lista); } catch { window.alert("Não foi possível salvar. Tente de novo."); }
+        draw();
+      };
+    });
+    document.querySelectorAll("[data-popup-excluir]").forEach((button) => {
+      button.onclick = async () => {
+        if (!window.confirm("Excluir este popup do site?")) return;
+        const lista = popupsAtuais().filter((item) => item.id !== button.dataset.popupExcluir);
+        button.disabled = true;
+        try { await salvarPopups(session, lista); } catch { window.alert("Não foi possível excluir. Tente de novo."); }
         draw();
       };
     });
@@ -1221,6 +1263,253 @@ function renderEditarConteudos() {
 }
 
 
+
+// ---- Popups do site (cadastrados na área do funcionário) ----
+const POPUP_PAGINAS_SEM = ["painel", "login", "editar-historia", "editar-conteudos", "editar-popup"];
+let popupExibidoNestaPagina = false;
+
+function popupCacheKey(popup) {
+  return `museu-gt:popup-fechado:${popup.id}:${popup.atualizadoEm || ""}`;
+}
+
+function popupJaFechado(popup) {
+  try { return window.localStorage.getItem(popupCacheKey(popup)) === "1"; } catch { return false; }
+}
+
+function popupMidiaHtml(popup) {
+  const titulo = escapeHtml(popup.titulo || "Aviso do Museu Gustavo Teixeira");
+  let midia;
+  if (popup.tipo === "video-sem-som") {
+    midia = `<video class="popup-media" src="${escapeHtml(popup.media)}" autoplay muted loop playsinline></video>`;
+  } else if (popup.tipo === "video-com-som") {
+    // Navegador bloqueia autoplay com som: mostra controles e a pessoa dá play.
+    midia = `<video class="popup-media" src="${escapeHtml(popup.media)}" controls playsinline preload="metadata"></video>`;
+  } else {
+    midia = `<img class="popup-media" src="${escapeHtml(popup.media)}" alt="${titulo}" />`;
+  }
+  const link = String(popup.link || "").trim();
+  const linkSeguro = /^(https?:\/\/|\/)/i.test(link) || /^[\w-]+\.html([?#].*)?$/i.test(link);
+  return linkSeguro
+    ? `<a class="popup-media-link" href="${escapeHtml(link)}" ${/^https?:\/\//i.test(link) ? 'target="_blank" rel="noopener noreferrer"' : ""}>${midia}</a>`
+    : midia;
+}
+
+function mostrarPopup(popup, { forcar = false } = {}) {
+  if (!popup || document.querySelector(".popup-overlay")) return;
+  if (!forcar && popupJaFechado(popup)) return;
+  const overlay = document.createElement("div");
+  overlay.className = "popup-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", popup.titulo || "Aviso do museu");
+  overlay.innerHTML = `
+    <div class="popup-box">
+      <button type="button" class="popup-close" aria-label="Fechar aviso">×</button>
+      ${popup.titulo ? `<h2 class="popup-title">${escapeHtml(popup.titulo)}</h2>` : ""}
+      ${popupMidiaHtml(popup)}
+    </div>`;
+  document.body.appendChild(overlay);
+  document.body.classList.add("popup-open");
+  const fechar = () => {
+    // Fica no cache do navegador: não mostra de novo neste aparelho.
+    // Se o popup for editado (atualizadoEm muda), ele volta a aparecer.
+    try { window.localStorage.setItem(popupCacheKey(popup), "1"); } catch {}
+    overlay.remove();
+    document.body.classList.remove("popup-open");
+    document.removeEventListener("keydown", aoTeclar);
+  };
+  const aoTeclar = (event) => { if (event.key === "Escape") fechar(); };
+  overlay.querySelector(".popup-close").addEventListener("click", fechar);
+  overlay.addEventListener("click", (event) => { if (event.target === overlay) fechar(); });
+  document.addEventListener("keydown", aoTeclar);
+  overlay.querySelector(".popup-close").focus();
+}
+
+function verificarPopups(lista) {
+  if (popupExibidoNestaPagina) return;
+  if (POPUP_PAGINAS_SEM.includes(page) || page.startsWith("form:")) return;
+  const agora = saoPauloNow();
+  const popup = (lista || []).find((item) => popupStatus(item, agora) === "ativo" && !popupJaFechado(item));
+  if (!popup) return;
+  popupExibidoNestaPagina = true;
+  mostrarPopup(popup);
+}
+
+function popupsFormItem(lista) {
+  return {
+    slug: POPUPS_SLUG,
+    title: "Popups do site",
+    description: JSON.stringify({ popups: true, lista }),
+    image_url: "",
+    photos: lista.map((popup) => popup.media).filter((media) => media && !String(media).startsWith("data:")),
+    duration_text: "",
+    starts_at: null,
+    ends_at: null,
+    author: "",
+    created_at: new Date().toISOString()
+  };
+}
+
+// Salva a lista de popups. Mídia nova (data URL) sobe para o Storage pelo
+// campo photos da API: primeiro salva com marcadores, troca pelos links
+// retornados e salva de novo, para o JSON guardar só URL, nunca base64.
+async function salvarPopups(session, lista) {
+  const pendentes = lista.filter((popup) => String(popup.media).startsWith("data:"));
+  if (!pendentes.length) {
+    await saveHistoriaItem(session, popupsFormItem(lista));
+    return lista;
+  }
+  const comMarcadores = lista.map((popup) => String(popup.media).startsWith("data:")
+    ? { ...popup, media: `__upload_${pendentes.indexOf(popup)}__` }
+    : popup);
+  const item = popupsFormItem(comMarcadores);
+  item.photos = pendentes.map((popup) => popup.media);
+  const saved = await saveHistoriaItem(session, item);
+  const urls = Array.isArray(saved?.photos) ? saved.photos : [];
+  const subiu = urls.length === pendentes.length && urls.every((url) => url && !String(url).startsWith("data:"));
+  if (!subiu) {
+    // Sem Supabase (só local): mantém a mídia no próprio registro local.
+    saveLocalItem("noticias", popupsFormItem(lista));
+    return lista;
+  }
+  const final = lista.map((popup) => String(popup.media).startsWith("data:")
+    ? { ...popup, media: urls[pendentes.indexOf(popup)] }
+    : popup);
+  await saveHistoriaItem(session, popupsFormItem(final));
+  return final;
+}
+
+const POPUP_TIPO_LABEL = { imagem: "Imagem", "video-sem-som": "Vídeo sem som", "video-com-som": "Vídeo com som" };
+const POPUP_STATUS_LABEL = { ativo: "Ativo agora", agendado: "Agendado", expirado: "Expirado", desativado: "Desativado" };
+
+function popupPeriodoTexto(popup) {
+  const fmt = (valor) => valor ? new Date(valor).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  if (popup.inicio && popup.fim) return `de ${fmt(popup.inicio)} até ${fmt(popup.fim)}`;
+  if (popup.inicio) return `a partir de ${fmt(popup.inicio)}`;
+  if (popup.fim) return `até ${fmt(popup.fim)}`;
+  return "sem data para desativar";
+}
+
+function renderEditarPopup() {
+  const session = requireAuth("admin");
+  if (!session) return;
+  const id = params.get("id") || "";
+  let lista = popupsAtuais();
+  let atual = lista.find((popup) => popup.id === id) || null;
+  let dirty = false;
+
+  const draw = () => {
+    const editando = Boolean(atual);
+    chrome(`
+      <section class="page-shell narrow">
+        <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
+        <span class="eyebrow">Área do funcionário · Popups</span>
+        <h1>${editando ? "Editar popup" : "Novo popup"}</h1>
+        <p class="page-intro">O popup aparece para o visitante ao abrir o site, com a tela escurecida atrás. Ao fechar no X, ele não aparece de novo naquele navegador. Se você editar o popup, ele volta a aparecer para todo mundo.</p>
+        <form class="admin-form" id="popupForm">
+          <label>Título (opcional)<input id="popupTitulo" placeholder="Ex.: Feriado: museu fechado" /></label>
+          <label>Tipo de mídia
+            <select id="popupTipo">
+              <option value="imagem">Imagem</option>
+              <option value="video-sem-som">Vídeo sem som (passa sozinho)</option>
+              <option value="video-com-som">Vídeo com som (visitante aperta o play)</option>
+            </select>
+          </label>
+          <label>Imagem ou vídeo<input type="file" id="popupArquivo" accept="image/*" /></label>
+          <p class="form-status" id="popupArquivoInfo">${editando ? "Mídia atual já cadastrada. Envie outra só se quiser trocar." : "Escolha a imagem ou o vídeo do popup."} Para vídeo, use um arquivo curto e leve (até cerca de 3 MB), senão o envio pode falhar.</p>
+          <div id="popupPreview"></div>
+          <label>Link ao clicar na mídia (opcional)<input id="popupLink" placeholder="https://… ou agendar.html" /></label>
+          <label>Começa a aparecer em (opcional)<input type="datetime-local" id="popupInicio" /></label>
+          <label>Para de aparecer em (opcional)<input type="datetime-local" id="popupFim" /></label>
+          <p class="form-status">Sem datas, o popup fica ativo enquanto estiver ligado. Com data final, ele desativa sozinho ao passar do tempo.</p>
+          <label class="checkbox-label"><input type="checkbox" id="popupAtivo" checked /> Popup ativo</label>
+          <button class="primary-button submit-button" type="submit" id="popupSubmit">Salvar popup ${icon("arrow", 17)}</button>
+          <p class="form-status" id="popupStatus" role="status" hidden></p>
+        </form>
+      </section>`);
+
+    const tipoEl = document.getElementById("popupTipo");
+    const arquivoEl = document.getElementById("popupArquivo");
+    const ajustarAccept = () => { arquivoEl.accept = tipoEl.value === "imagem" ? "image/*" : "video/*"; };
+    tipoEl.addEventListener("change", ajustarAccept);
+    if (atual) {
+      document.getElementById("popupTitulo").value = atual.titulo || "";
+      tipoEl.value = atual.tipo || "imagem";
+      document.getElementById("popupLink").value = atual.link || "";
+      document.getElementById("popupInicio").value = atual.inicio || "";
+      document.getElementById("popupFim").value = atual.fim || "";
+      document.getElementById("popupAtivo").checked = Boolean(atual.ativo);
+      document.getElementById("popupPreview").innerHTML = `<p class="form-status">Mídia atual:</p>${popupMidiaHtml({ ...atual, link: "" })}`;
+    }
+    ajustarAccept();
+    document.getElementById("popupForm").addEventListener("input", () => { dirty = true; });
+
+    const status = document.getElementById("popupStatus");
+    const showStatus = (text) => { status.hidden = false; status.textContent = text; };
+
+    document.getElementById("popupForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = document.getElementById("popupSubmit");
+      showStatus("Salvando…");
+      submit.disabled = true;
+      try {
+        const tipo = tipoEl.value;
+        const arquivo = arquivoEl.files[0];
+        if (arquivo && tipo !== "imagem" && arquivo.size > 3.5 * 1024 * 1024) {
+          throw new Error("Vídeo muito pesado para enviar pelo site. Use um vídeo curto e leve, de até cerca de 3 MB.");
+        }
+        const media = arquivo ? await fileToDataUrl(arquivo) : (atual?.media || "");
+        if (!media) throw new Error("Escolha a imagem ou o vídeo do popup.");
+        const inicio = document.getElementById("popupInicio").value || "";
+        const fim = document.getElementById("popupFim").value || "";
+        if (inicio && fim && new Date(fim) <= new Date(inicio)) {
+          throw new Error("A data final precisa ser depois da data de início.");
+        }
+        const link = document.getElementById("popupLink").value.trim();
+        if (link && !/^(https?:\/\/|\/)/i.test(link) && !/^[\w-]+\.html([?#].*)?$/i.test(link)) {
+          throw new Error("Link inválido. Use um endereço começando com https:// ou uma página do site, como agendar.html.");
+        }
+        const popup = {
+          id: atual?.id || `popup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          titulo: document.getElementById("popupTitulo").value.trim(),
+          tipo,
+          media,
+          link,
+          inicio,
+          fim,
+          ativo: document.getElementById("popupAtivo").checked,
+          atualizadoEm: new Date().toISOString()
+        };
+        const novaLista = atual
+          ? lista.map((item) => item.id === popup.id ? popup : item)
+          : [popup, ...lista];
+        lista = await salvarPopups(session, novaLista);
+        atual = lista.find((item) => item.id === popup.id) || popup;
+        dirty = false;
+        showStatus("Popup salvo. Ele já vale para quem abrir o site.");
+        draw();
+        const salvo = document.getElementById("popupStatus");
+        salvo.hidden = false;
+        salvo.textContent = "Popup salvo. Ele já vale para quem abrir o site.";
+      } catch (error) {
+        showStatus(error.message || "Não foi possível salvar o popup.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  };
+
+  draw();
+  fetchItems("noticias").then((items) => {
+    const remota = popupsFromItem(items.find((item) => item.slug === POPUPS_SLUG));
+    if (!dirty && JSON.stringify(remota) !== JSON.stringify(lista)) {
+      lista = remota;
+      atual = lista.find((popup) => popup.id === id) || atual;
+      draw();
+    }
+  }).catch(() => {});
+}
+
 function renderPrivacidade() {
   chrome(`
     <section class="page-shell narrow">
@@ -1318,6 +1607,7 @@ else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
 else if (page === "editar-historia") renderEditarHistoria();
 else if (page === "editar-conteudos") renderEditarConteudos();
+else if (page === "editar-popup") renderEditarPopup();
 else if (page === "historia-museu") renderHistoriaMuseu();
 else if (page === "historia-gustavo") renderHistoriaGustavo();
 else if (page === "exposicao-longa-duracao") renderExposicaoLongaDuracao();
