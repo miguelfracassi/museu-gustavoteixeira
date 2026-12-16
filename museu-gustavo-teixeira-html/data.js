@@ -262,7 +262,7 @@ async function fetchItems(type) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       let sessionPassword = "";
-      try { sessionPassword = JSON.parse(window.sessionStorage.getItem("museu-funcionario") || "{}").password || ""; } catch {}
+      try { sessionPassword = JSON.parse(window.localStorage.getItem("museu-funcionario") || window.sessionStorage.getItem("museu-funcionario") || "{}").password || ""; } catch {}
       const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
         cache: "no-store",
         signal: controller.signal,

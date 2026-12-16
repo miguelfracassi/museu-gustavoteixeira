@@ -65,11 +65,32 @@ function museumStatus(now = saoPauloNow()) {
 }
 
 function getSession() {
+  // Login persistente: a sessão fica no localStorage, então quem já
+  // logou uma vez continua logado ao fechar e reabrir o navegador.
   try {
-    return JSON.parse(window.sessionStorage.getItem("museu-funcionario") || "null");
+    const saved = window.localStorage.getItem("museu-funcionario");
+    if (saved) return JSON.parse(saved);
+    // Migra sessões antigas que estavam só no sessionStorage.
+    const legacy = window.sessionStorage.getItem("museu-funcionario");
+    if (legacy) {
+      window.localStorage.setItem("museu-funcionario", legacy);
+      return JSON.parse(legacy);
+    }
+    return null;
   } catch {
     return null;
   }
+}
+
+function saveSession(session) {
+  const value = JSON.stringify(session);
+  try { window.localStorage.setItem("museu-funcionario", value); } catch {}
+  try { window.sessionStorage.setItem("museu-funcionario", value); } catch {}
+}
+
+function clearSession() {
+  try { window.localStorage.removeItem("museu-funcionario"); } catch {}
+  try { window.sessionStorage.removeItem("museu-funcionario"); } catch {}
 }
 
 function isSecretaria(session) {
@@ -229,8 +250,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.22.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 16:20</span>
+          <span>Versão: 1.23.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 17:22</span>
         </p>
       </div>
     </footer>`;
@@ -712,6 +733,15 @@ function renderForm(type) {
 
 function renderLogin() {
   const next = params.get("next") || "painel-funcionario.html";
+  // Já logado: entra direto, sem pedir a senha de novo.
+  const session = getSession();
+  if (session?.email) {
+    const destino = isSecretaria(session) || next.includes("bemvindo-funcionario")
+      ? "painel-funcionario.html"
+      : next;
+    window.location.replace(destino);
+    return;
+  }
   chrome(`
     <section class="login-shell">
       <div class="login-photo">
@@ -751,7 +781,7 @@ function renderLogin() {
       if (!response?.ok && !localOk) throw new Error(data.error || "E-mail ou senha incorretos.");
       const role = response?.ok ? (data.role || "admin") : "admin";
       const nome = response?.ok ? (data.nome || "Funcionário") : "Funcionário";
-      window.sessionStorage.setItem("museu-funcionario", JSON.stringify({ email, password, role, nome }));
+      saveSession({ email, password, role, nome });
       window.location.href = role === "secretaria" ? "painel-funcionario.html" : next;
     } catch (error) {
       status.textContent = error.message || "Não foi possível entrar.";
@@ -819,7 +849,7 @@ async function renderPainelSecretaria(session) {
         }).join("")}
       </section>`);
     document.getElementById("logoutButton").onclick = () => {
-      window.sessionStorage.removeItem("museu-funcionario");
+      clearSession();
       window.location.href = "bemvindo-funcionario.html";
     };
   };
@@ -951,7 +981,7 @@ async function renderPainel() {
         }).join("")}
       </section>`);
     document.getElementById("logoutButton").onclick = () => {
-      window.sessionStorage.removeItem("museu-funcionario");
+      clearSession();
       window.location.href = "bemvindo-funcionario.html";
     };
     document.querySelectorAll("[data-delete-slug]").forEach((button) => {
