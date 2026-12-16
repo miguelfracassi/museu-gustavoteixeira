@@ -122,19 +122,44 @@ export default async function handler(request, response) {
       ends_at: item.ends_at || null,
       author: item.author || ""
     };
-    const merge = isAdmin;
-    const result = await fetch(`${url}/rest/v1/${table}${merge ? "?on_conflict=slug" : ""}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
-        "Content-Type": "application/json",
-        Prefer: merge ? "resolution=merge-duplicates,return=representation" : "return=representation"
-      },
-      body: JSON.stringify(payload)
-    });
+    const headers = {
+      Authorization: `Bearer ${serviceKey}`,
+      apikey: serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    };
+    // Sem upsert ?on_conflict=slug: se a tabela não tiver unique no slug,
+    // o PostgREST recusa e nada salva. Admin editando: consulta o slug,
+    // se já existe faz PATCH nele, se não existe faz POST simples.
+    // Formulário público sempre cria registro novo (POST).
+    let result;
+    if (isAdmin && payload.slug) {
+      const busca = await fetch(`${url}/rest/v1/${table}?slug=eq.${encodeURIComponent(payload.slug)}&select=slug`, {
+        headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey }
+      });
+      if (!busca.ok) return response.status(500).json({ error: "Não foi possível salvar. Tente de novo." });
+      const existentes = await busca.json().catch(() => []);
+      const existe = Array.isArray(existentes) && existentes.length > 0;
+      result = existe
+        ? await fetch(`${url}/rest/v1/${table}?slug=eq.${encodeURIComponent(payload.slug)}`, {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify(payload)
+          })
+        : await fetch(`${url}/rest/v1/${table}`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payload)
+          });
+    } else {
+      result = await fetch(`${url}/rest/v1/${table}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+    }
     const data = await result.json().catch(() => []);
-    if (!result.ok) return response.status(500).json({ error: data.message || "Erro ao salvar no Supabase." });
+    if (!result.ok) return response.status(500).json({ error: "Não foi possível salvar. Tente de novo." });
     return response.status(200).json({ item: Array.isArray(data) ? data[0] : data });
   } catch (error) {
     return response.status(500).json({ error: error.message || "Erro ao salvar." });

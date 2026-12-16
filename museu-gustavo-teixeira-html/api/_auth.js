@@ -46,24 +46,40 @@ export async function saveResetPassword(email, hash) {
   if (!configured) throw new Error("Supabase não configurado.");
   const atual = await readResetPasswords();
   atual[email] = { hash, updated_at: new Date().toISOString() };
-  const result = await fetch(`${url}/rest/v1/noticias?on_conflict=slug`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      apikey: key,
-      "Content-Type": "application/json",
-      Prefer: "resolution=merge-duplicates,return=minimal"
-    },
-    body: JSON.stringify({
-      slug: SENHAS_SLUG,
-      title: "Senhas dos funcionários",
-      description: JSON.stringify(atual),
-      image_url: "",
-      photos: [],
-      author: ""
-    })
+  const headers = {
+    Authorization: `Bearer ${key}`,
+    apikey: key,
+    "Content-Type": "application/json",
+    Prefer: "return=minimal"
+  };
+  const payload = {
+    slug: SENHAS_SLUG,
+    title: "Senhas dos funcionários",
+    description: JSON.stringify(atual),
+    image_url: "",
+    photos: [],
+    author: ""
+  };
+  // Sem upsert ?on_conflict=slug: se a tabela não tiver unique no slug,
+  // o PostgREST recusa. Consulta primeiro: existe, PATCH; não existe, POST.
+  const busca = await fetch(`${url}/rest/v1/noticias?slug=eq.${SENHAS_SLUG}&select=slug`, {
+    headers: { Authorization: `Bearer ${key}`, apikey: key }
   });
-  if (!result.ok) throw new Error("Não foi possível salvar a nova senha.");
+  if (!busca.ok) throw new Error("Não foi possível salvar a nova senha. Tente de novo.");
+  const existentes = await busca.json().catch(() => []);
+  const existe = Array.isArray(existentes) && existentes.length > 0;
+  const result = existe
+    ? await fetch(`${url}/rest/v1/noticias?slug=eq.${SENHAS_SLUG}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify(payload)
+      })
+    : await fetch(`${url}/rest/v1/noticias`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+  if (!result.ok) throw new Error("Não foi possível salvar a nova senha. Tente de novo.");
   return atual[email].updated_at;
 }
 
