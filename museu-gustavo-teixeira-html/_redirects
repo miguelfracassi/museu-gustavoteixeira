@@ -1,0 +1,11 @@
+/api/login              /.netlify/functions/login              200
+/api/verify             /.netlify/functions/verify             200
+/api/content            /.netlify/functions/content            200
+/api/password-reset     /.netlify/functions/password-reset     200
+/api/avaliar-livro      /.netlify/functions/avaliar-livro      200
+/api/sso-gt             /.netlify/functions/sso-gt             200
+/exposicoes/longa-duracao   /exposicao-longa-duracao.html   200
+/password-reset/sucesso     /password-reset.html            200
+/password-reset/:email      /password-reset.html            200
+/blib-digital/:slug         /livro.html                     200
+/ferias-no-museu             /ferias-no-museu.html             200
