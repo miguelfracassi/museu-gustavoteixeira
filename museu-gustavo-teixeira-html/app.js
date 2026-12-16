@@ -246,6 +246,14 @@ function chrome(content) {
           <a href="publicacoes.html">Publicações</a>
           <a href="agendar.html">Agendamento de Visitas</a>
           <a href="contato.html">Contato</a>
+          <div class="nav-stories nav-extra" id="navExtra">
+            <button type="button" class="nav-stories-button nav-extra-button" id="navExtraButton" aria-haspopup="true" aria-expanded="false" aria-label="Mais opções">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <div class="nav-dropdown nav-extra-dropdown">
+              <a href="ferias-no-museu.html">Férias no Museu</a>
+            </div>
+          </div>
         </nav>
         <button class="hamburger" type="button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span><span></span>
@@ -283,6 +291,7 @@ function chrome(content) {
         <a href="publicacoes.html">Publicações</a>
         <a href="agendar.html">Agendamento de Visitas</a>
         <a href="contato.html">Contato</a>
+        <a href="ferias-no-museu.html">Férias no Museu</a>
       </nav>
       <div class="menu-hours" id="menuHours">
         <strong class="${status.open ? "is-open" : "is-closed"}">${status.label}</strong>
@@ -328,8 +337,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.24.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 17:31</span>
+          <span>Versão: 1.25.0 - 16/12/2026</span>
+          <span>Última Atualização: 16/12/2026 19:00</span>
         </p>
       </div>
     </footer>`;
@@ -362,16 +371,26 @@ function chrome(content) {
     const expanded = navStories?.classList.toggle("open");
     navStoriesButton.setAttribute("aria-expanded", String(Boolean(expanded)));
   });
+  const navExtra = document.getElementById("navExtra");
+  const navExtraButton = document.getElementById("navExtraButton");
+  navExtraButton?.addEventListener("click", () => {
+    const expanded = navExtra?.classList.toggle("open");
+    navExtraButton.setAttribute("aria-expanded", String(Boolean(expanded)));
+  });
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".nav-stories")) {
       navStories?.classList.remove("open");
       navStoriesButton?.setAttribute("aria-expanded", "false");
+      navExtra?.classList.remove("open");
+      navExtraButton?.setAttribute("aria-expanded", "false");
     }
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       navStories?.classList.remove("open");
       navStoriesButton?.setAttribute("aria-expanded", "false");
+      document.getElementById("navExtra")?.classList.remove("open");
+      document.getElementById("navExtraButton")?.setAttribute("aria-expanded", "false");
     }
   });
   window.setInterval(() => {
@@ -2320,6 +2339,61 @@ function renderMgtIa() {
   }
 }
 
+function renderFerias() {
+  chrome(`
+    <section class="ferias-hero">
+      <div class="ferias-hero-texto">
+        <p class="ferias-selo">Entrada gratuita</p>
+        <h1>Férias no Museu</h1>
+        <p class="ferias-chamada">Chame seus filhos nessas férias para conhecer a história de São Pedro!</p>
+        <p>Um passeio pertinho, divertido e cheio de descobertas: quadros, objetos antigos, salas de outro tempo e as histórias da nossa cidade esperando a criançada.</p>
+        <div class="ferias-acoes">
+          <a class="ferias-botao ferias-botao-amarelo" href="agendar.html">Agendar visita</a>
+          <a class="ferias-botao ferias-botao-branco" href="historia-do-museu.html">Conhecer o museu</a>
+        </div>
+      </div>
+      <img class="ferias-hero-foto" src="images/galeria-fachada.webp" alt="Fachada histórica do Museu Municipal Gustavo Teixeira" />
+    </section>
+    <section class="ferias-blocos" aria-label="O que tem para ver">
+      <a class="ferias-card ferias-vermelho" href="exposicoes.html">
+        <img src="images/galeria-quadros.webp" alt="Quadros em exposição no museu" />
+        <h2>Exposições</h2><p>Arte e história espalhadas pelas salas do museu.</p><span>Ver exposições →</span>
+      </a>
+      <a class="ferias-card ferias-azul" href="exposicoes/longa-duracao">
+        <img src="images/galeria-carro-de-boi.webp" alt="Carro de boi do acervo do museu" />
+        <h2>Percorrer São Pedro</h2><p>A exposição permanente com sete núcleos sobre a cidade.</p><span>Conhecer →</span>
+      </a>
+      <a class="ferias-card ferias-verde" href="galeria-de-fotos.html">
+        <img src="images/galeria-patio.webp" alt="Pátio interno do museu" />
+        <h2>Galeria de fotos</h2><p>Veja os cantinhos do museu antes de vir passear.</p><span>Ver fotos →</span>
+      </a>
+      <a class="ferias-card ferias-laranja" href="publicacoes.html">
+        <img src="images/galeria-acervo.webp" alt="Acervo e publicações do museu" />
+        <h2>Publicações</h2><p>Livros da biblioteca digital para ler em casa também.</p><span>Ler agora →</span>
+      </a>
+    </section>
+    <section class="ferias-info">
+      <div class="ferias-info-card ferias-info-amarelo">
+        <h2>Horários</h2>
+        <p>Terça a sexta: 9h às 17h</p>
+        <p>Sábados, domingos e feriados: 9h às 13h</p>
+      </div>
+      <div class="ferias-info-card ferias-info-azul">
+        <h2>Entrada gratuita</h2>
+        <p>É só chegar! Para grupos e escolas, agende a visita pelo site.</p>
+      </div>
+      <div class="ferias-info-card ferias-info-verde">
+        <h2>Onde fica</h2>
+        <p>Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP</p>
+      </div>
+    </section>
+    <section class="ferias-final">
+      <h2>Nessas férias, história também é diversão!</h2>
+      <p>Traga a família, tire fotos, faça perguntas e descubra como São Pedro era antigamente.</p>
+      <a class="ferias-botao ferias-botao-amarelo" href="agendar.html">Agendar visita do meu grupo</a>
+    </section>`);
+}
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
@@ -2342,3 +2416,4 @@ else if (page === "galeria-de-fotos") renderGaleria();
 else if (page === "publicacoes") renderPublicacoes();
 else if (page === "livro") renderLivro();
 else if (page === "editar-publicacao") renderEditarPublicacao();
+else if (page === "ferias-no-museu") renderFerias();
