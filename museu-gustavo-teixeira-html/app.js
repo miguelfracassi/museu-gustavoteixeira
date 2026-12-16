@@ -10,6 +10,9 @@ const ICONS = {
   ticket: '<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  message: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
+  blog: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8Z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
 };
 
@@ -225,8 +228,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.11.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 21:58</span>
+          <span>Versão: 1.12.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 22:30</span>
         </p>
       </div>
     </footer>`;
@@ -341,6 +344,17 @@ async function renderHome(refreshed = false) {
           <span>${icon("pin", 16)} <span data-conteudo="homeInfoLocal">${escapeHtml(c.homeInfoLocal)}</span></span>
         </div>
       </div>
+    </section>
+
+
+    <section class="section atalhos-section" aria-labelledby="atalhosTitulo">
+      <h2 id="atalhosTitulo" class="atalhos-titulo">Atalhos Rápidos</h2>
+      <nav class="atalhos-grid" aria-label="Atalhos rápidos">
+        <a class="atalho-card atalho-verde" href="agendar.html">${icon("calendar", 44)}<strong>Agendamento de Visitas</strong></a>
+        <a class="atalho-card atalho-azul" href="contato.html">${icon("message", 44)}<strong>Contato</strong></a>
+        <a class="atalho-card atalho-laranja" href="historia-do-museu.html">${icon("book", 44)}<strong>Histórias</strong></a>
+        <a class="atalho-card atalho-vermelho" href="noticias.html">${icon("blog", 44)}<strong>Notícias</strong></a>
+      </nav>
     </section>
 
     <section class="section">
