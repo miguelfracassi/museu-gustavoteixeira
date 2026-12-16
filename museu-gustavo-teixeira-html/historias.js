@@ -4,15 +4,26 @@ function historiaParagraphHtml(text = "") {
     .replace(/&lt;(\/?)(em|strong|i|b)&gt;/gi, "<$1$2>"));
 }
 
-function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highlight, timeline }) {
+function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highlight, timeline, carouselPhotos }) {
+  const fotosCarrossel = Array.isArray(carouselPhotos) ? carouselPhotos.filter(Boolean) : [];
   chrome(`
     <article class="story-shell">
       <span class="eyebrow story-eyebrow">${escapeHtml(eyebrow)}</span>
       <h1>${escapeHtml(title)}</h1>
+      ${fotosCarrossel.length ? `
+      <figure class="story-photo story-carousel" data-story-carousel>
+        <div class="story-carousel-viewport">
+          ${fotosCarrossel.map((foto, i) => `<img class="${i === 0 ? "active" : ""}" src="${escapeHtml(foto)}" alt="${escapeHtml(imageAlt)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ""} />`).join("")}
+          ${fotosCarrossel.length > 1 ? `
+          <button type="button" class="story-carousel-arrow prev" data-carousel-prev aria-label="Foto anterior">‹</button>
+          <button type="button" class="story-carousel-arrow next" data-carousel-next aria-label="Próxima foto">›</button>` : ""}
+        </div>
+        ${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""}
+      </figure>` : `
       <figure class="story-photo">
         <img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt)}" />
         ${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""}
-      </figure>
+      </figure>`}
       <div class="story-text">
         ${paragraphs.map((paragraph) => `<p>${historiaParagraphHtml(paragraph)}</p>`).join("")}
         ${highlight ? `<p class="story-highlight"><strong>${escapeHtml(highlight)}</strong></p>` : ""}
@@ -33,6 +44,19 @@ function storyPage({ eyebrow, title, image, imageAlt, caption, paragraphs, highl
           </div>
         </section>` : ""}
     </article>`);
+
+  const carrossel = document.querySelector("[data-story-carousel]");
+  if (window.__storyCarouselTimer) clearInterval(window.__storyCarouselTimer);
+  if (carrossel) {
+    const fotos = [...carrossel.querySelectorAll(".story-carousel-viewport img")];
+    let atual = 0, pausado = false;
+    const mostrar = (i) => { atual = (i + fotos.length) % fotos.length; fotos.forEach((f, j) => f.classList.toggle("active", j === atual)); };
+    carrossel.querySelector("[data-carousel-prev]")?.addEventListener("click", () => mostrar(atual - 1));
+    carrossel.querySelector("[data-carousel-next]")?.addEventListener("click", () => mostrar(atual + 1));
+    carrossel.addEventListener("mouseenter", () => { pausado = true; });
+    carrossel.addEventListener("mouseleave", () => { pausado = false; });
+    if (fotos.length > 1) window.__storyCarouselTimer = setInterval(() => { if (!pausado && document.contains(carrossel)) mostrar(atual + 1); }, 4000);
+  }
 
   const items = document.querySelectorAll(".timeline-item");
   if ("IntersectionObserver" in window) {
@@ -104,7 +128,8 @@ const EXPOSICAO_LONGA_PADRAO = {
     eyebrow: "Exposições",
     title: "Exposição de Longa Duração",
     image: "images/museu-predio.webp",
-    imageAlt: "Prédio do Museu Municipal Gustavo Teixeira",
+    imageAlt: "Salas da exposição Percorrer São Pedro no Museu Municipal Gustavo Teixeira",
+    carouselPhotos: ["images/longa-duracao-1.webp", "images/longa-duracao-2.webp", "images/longa-duracao-3.webp", "images/longa-duracao-4.webp"],
     caption: "“Percorrer São Pedro”, exposição de longa duração do Museu Municipal Gustavo Teixeira.",
     paragraphs: [
       "“Percorrer São Pedro” constitui o principal eixo curatorial do Museu Municipal Gustavo Teixeira. Organizada em sete núcleos temáticos, a exposição de longa duração apresenta diferentes aspectos da história do município, convidando o visitante a conhecer os processos que contribuíram para a formação territorial, urbana, social e cultural de São Pedro ao longo de mais de dois séculos.",
@@ -134,7 +159,9 @@ function historiaFromItem(item, padrao) {
     caption: typeof dados.caption === "string" ? dados.caption : padrao.caption,
     paragraphs: Array.isArray(dados.paragraphs) && dados.paragraphs.length ? dados.paragraphs : padrao.paragraphs,
     highlight: typeof dados.highlight === "string" ? dados.highlight : padrao.highlight,
-    timeline: Array.isArray(dados.timeline) && dados.timeline.length ? dados.timeline : padrao.timeline
+    timeline: Array.isArray(dados.timeline) && dados.timeline.length ? dados.timeline : padrao.timeline,
+    carouselPhotos: Array.isArray(item.photos) && item.photos.filter(Boolean).length ? item.photos.filter(Boolean)
+      : (Array.isArray(dados.carouselPhotos) && dados.carouselPhotos.filter(Boolean).length ? dados.carouselPhotos.filter(Boolean) : padrao.carouselPhotos)
   };
 }
 

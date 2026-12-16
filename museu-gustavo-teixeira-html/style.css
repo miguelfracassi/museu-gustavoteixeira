@@ -919,3 +919,14 @@ body.menu-open { overflow: hidden; }
 .rich-text a { color: var(--red); text-decoration: underline; overflow-wrap: anywhere; }
 .conteudo-botao { display: inline-block; max-width: 100%; margin: 8px 6px 8px 0; padding: 12px 22px; border: 2px solid var(--red); border-radius: 6px; background: var(--red); color: #fff !important; font-family: "Roboto", Arial, sans-serif; font-weight: 700; text-decoration: none !important; text-align: center; overflow-wrap: anywhere; transition: filter .2s ease, transform .2s ease; }
 .conteudo-botao:hover { filter: brightness(.9); transform: translateY(-1px); }
+
+.story-carousel { max-width: 760px; margin-left: auto; margin-right: auto; }
+.story-carousel-viewport { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 4px; background: #eee; }
+.story-carousel-viewport img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; opacity: 0; transition: opacity .7s ease; }
+.story-carousel-viewport img.active { opacity: 1; }
+.story-carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); color: #222; font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.story-carousel-arrow:hover { background: #fff; }
+.story-carousel-arrow.prev { left: 12px; }
+.story-carousel-arrow.next { right: 12px; }
+.checkbox-label { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+@media (max-width: 640px) { .story-carousel-arrow { width: 36px; height: 36px; font-size: 24px; } }

@@ -225,8 +225,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.9.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 21:25</span>
+          <span>Versão: 1.10.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 21:43</span>
         </p>
       </div>
     </footer>`;
@@ -898,8 +898,9 @@ async function saveHistoriaItem(session, item) {
   const data = response ? await response.json().catch(() => ({})) : {};
   if (response?.ok) {
     clearDeleted("noticias", item.slug);
-    saveLocalItem("noticias", data.item?.slug ? { ...item, ...data.item } : item);
-    return;
+    const saved = data.item?.slug ? { ...item, ...data.item } : item;
+    saveLocalItem("noticias", saved);
+    return saved;
   }
   if (!response || data.code === "SUPABASE_NOT_CONFIGURED") {
     const verify = await fetch("/api/verify", {
@@ -910,7 +911,7 @@ async function saveHistoriaItem(session, item) {
     if (!verify?.ok) throw new Error("Sessão expirada ou login não configurado na Vercel. Entre novamente pela área do funcionário.");
     clearDeleted("noticias", item.slug);
     saveLocalItem("noticias", item);
-    return;
+    return item;
   }
   throw new Error(data.error || "Não foi possível salvar.");
 }
@@ -924,10 +925,11 @@ function historiaFormItem(key, content, imageUrl) {
       caption: content.caption || "",
       paragraphs: content.paragraphs,
       highlight: content.highlight || "",
-      timeline: content.timeline || []
+      timeline: content.timeline || [],
+      carouselPhotos: (content.carouselPhotos || []).filter((foto) => !String(foto).startsWith("data:"))
     }),
     image_url: imageUrl || content.image || "",
-    photos: [],
+    photos: content.carouselPhotos || [],
     duration_text: "",
     starts_at: null,
     ends_at: null,
@@ -956,6 +958,10 @@ function renderEditarHistoria() {
           <label>Imagem<input type="file" id="historiaImage" accept="image/*" /></label>
           <p class="form-status">Imagem atual: <span id="historiaImageName"></span>. Envie outra só se quiser trocar.</p>
           <label>Legenda da imagem<input id="historiaCaption" /></label>
+          ${key === "longa" ? `
+          <label>Fotos do carrossel<input type="file" id="historiaCarousel" accept="image/*" multiple /></label>
+          <p class="form-status">Carrossel atual: <span id="historiaCarouselCount"></span>. Envie fotos só se quiser trocar ou adicionar.</p>
+          <label class="checkbox-label"><input type="checkbox" id="historiaCarouselAdd" /> Adicionar às fotos atuais (sem marcar, as enviadas substituem as atuais)</label>` : ""}
           <label>Texto<textarea id="historiaText" class="historia-textarea" required></textarea></label>
           ${key === "gustavo" ? '<label>Destaque final<textarea id="historiaHighlight" rows="4"></textarea></label>' : ""}
           ${key === "museu" ? '<label>Linha do tempo (uma por linha: ano | título | texto)<textarea id="historiaTimeline" rows="7"></textarea></label>' : ""}
@@ -970,6 +976,7 @@ function renderEditarHistoria() {
     document.getElementById("historiaCaption").value = current.caption || "";
     document.getElementById("historiaText").value = (current.paragraphs || []).join("\n\n");
     document.getElementById("historiaImageName").textContent = current.image || "padrão do site";
+    if (key === "longa") document.getElementById("historiaCarouselCount").textContent = `${(current.carouselPhotos || []).length} foto(s)`;
     if (key === "gustavo") document.getElementById("historiaHighlight").value = current.highlight || "";
     if (key === "museu") {
       document.getElementById("historiaTimeline").value = (current.timeline || [])
@@ -996,16 +1003,25 @@ function renderEditarHistoria() {
             }).filter((item) => item.year && item.title)
           : [];
         const imageUrl = await fileToDataUrl(document.getElementById("historiaImage").files[0]);
+        let carouselPhotos = current.carouselPhotos || [];
+        if (key === "longa") {
+          const arquivos = [...document.getElementById("historiaCarousel").files];
+          if (arquivos.length) {
+            const novas = await Promise.all(arquivos.map(fileToDataUrl));
+            carouselPhotos = document.getElementById("historiaCarouselAdd").checked ? [...carouselPhotos, ...novas] : novas;
+          }
+        }
         const content = {
           ...current,
           title: document.getElementById("historiaTitle").value.trim(),
           caption: document.getElementById("historiaCaption").value.trim(),
           paragraphs,
           highlight: key === "gustavo" ? document.getElementById("historiaHighlight").value.trim() : "",
-          timeline
+          timeline,
+          carouselPhotos
         };
-        await saveHistoriaItem(session, historiaFormItem(key, content, imageUrl || current.image));
-        current = { ...content, image: imageUrl ? "(nova imagem enviada)" : current.image };
+        const saved = await saveHistoriaItem(session, historiaFormItem(key, content, imageUrl || current.image));
+        current = { ...content, image: saved?.image_url || current.image, carouselPhotos: saved?.photos?.length ? saved.photos : carouselPhotos };
         dirty = false;
         showStatus("Página salva. A página pública já mostra a nova versão.");
       } catch (error) {
