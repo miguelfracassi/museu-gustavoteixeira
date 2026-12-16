@@ -295,7 +295,7 @@ function renderAgendados() {
         <span class="eyebrow story-eyebrow">Agendados</span>
         <h1>Excursões Agendadas</h1>
         <p class="page-intro">Grupos com visita agendada ao museu em 2027. Limite de duas excursões por dia.</p>
-        <p><a class="more-button bw-button" href="agendar.html">+ Agendar Visita com Grupo</a></p>
+        <p><a class="more-button bw-button" href="agendar.html">+ Agendamento de Visitas</a></p>
         ${items.length ? `<div class="bw-list">${items.map((item) => {
           const details = excursionDetails(item);
           return `

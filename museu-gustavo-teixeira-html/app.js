@@ -140,7 +140,8 @@ function chrome(content) {
               <a href="historia-gustavo-teixeira.html">O Gustavo Teixeira</a>
             </div>
           </div>
-          <a href="agendar.html">Agendar Visita com Grupo</a>
+          <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+          <a href="agendar.html">Agendamento de Visitas</a>
           <a href="contato.html">Contato</a>
           <a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer">Instagram</a>
         </nav>
@@ -176,7 +177,8 @@ function chrome(content) {
             <a href="historia-gustavo-teixeira.html">O Gustavo Teixeira</a>
           </div>
         </div>
-        <a href="agendar.html">Agendar Visita com Grupo</a>
+        <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+        <a href="agendar.html">Agendamento de Visitas</a>
         <a href="contato.html">Contato</a>
         <a href="https://www.instagram.com/museugt/" target="_blank" rel="noopener noreferrer" class="menu-instagram"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> Instagram</a>
       </nav>
@@ -223,8 +225,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.8.0 - 15/12/2026</span>
-          <span>Última Atualização: 15/12/2026 20:49</span>
+          <span>Versão: 1.9.0 - 15/12/2026</span>
+          <span>Última Atualização: 15/12/2026 21:25</span>
         </p>
       </div>
     </footer>`;
@@ -436,6 +438,7 @@ async function renderDetail(type, refreshed = false) {
   const slug = params.get("slug") || "";
   if (type === "noticias" && isReservedNoticiaSlug(slug)) {
     window.location.href = slug === CONTEUDOS_SLUG ? "index.html"
+      : slug === "exposicao-longa-duracao" ? "exposicoes/longa-duracao"
       : slug === "historia-do-museu" ? "historia-do-museu.html" : "historia-gustavo-teixeira.html";
     return;
   }
@@ -813,18 +816,19 @@ async function renderPainel() {
             </div>
             <div class="panel-item">
               <div>
-                <strong>Histórias</strong>
-                <span>O Museu e O Gustavo Teixeira</span>
+                <strong>Histórias e Exposição de Longa Duração</strong>
+                <span>O Museu, O Gustavo Teixeira e Exposição de Longa Duração</span>
               </div>
               <div class="panel-actions">
                 <a href="editar-historia.html?historia=museu">O Museu</a>
                 <a href="editar-historia.html?historia=gustavo">O Gustavo Teixeira</a>
+                <a href="editar-historia.html?historia=longa">Exposição de Longa Duração</a>
               </div>
             </div>
           </div>
         </div>
         <div class="panel-section">
-          <div class="section-header"><h2>Histórias</h2></div>
+          <div class="section-header"><h2>Histórias e Exposição de Longa Duração</h2></div>
           <div class="panel-list">${Object.entries(HISTORIAS).map(([key, info]) => `
             <div class="panel-item">
               <div>
@@ -935,7 +939,7 @@ function historiaFormItem(key, content, imageUrl) {
 function renderEditarHistoria() {
   const session = requireAuth("admin");
   if (!session) return;
-  const key = params.get("historia") === "gustavo" ? "gustavo" : "museu";
+  const key = HISTORIAS[params.get("historia")] ? params.get("historia") : "museu";
   const info = HISTORIAS[key];
   let current = historiaFromItem(historiaItemFromCache(key), info.padrao) || info.padrao;
   let dirty = false;
@@ -944,7 +948,7 @@ function renderEditarHistoria() {
     chrome(`
       <section class="page-shell narrow">
         <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
-        <span class="eyebrow">Área do funcionário · Histórias</span>
+        <span class="eyebrow">Área do funcionário · ${key === "longa" ? "Exposição de Longa Duração" : "Histórias"}</span>
         <h1>Editar ${escapeHtml(info.label)}</h1>
         <p class="page-intro">Altere título, imagem, legenda e texto. Ao salvar, a página pública é atualizada. Parágrafos são separados por uma linha em branco; você pode usar &lt;em&gt; e &lt;strong&gt; para itálico e negrito.</p>
         <form class="admin-form" id="historiaForm">
@@ -955,7 +959,7 @@ function renderEditarHistoria() {
           <label>Texto<textarea id="historiaText" class="historia-textarea" required></textarea></label>
           ${key === "gustavo" ? '<label>Destaque final<textarea id="historiaHighlight" rows="4"></textarea></label>' : ""}
           ${key === "museu" ? '<label>Linha do tempo (uma por linha: ano | título | texto)<textarea id="historiaTimeline" rows="7"></textarea></label>' : ""}
-          <button class="primary-button submit-button" type="submit" id="historiaSubmit">Salvar história ${icon("arrow", 17)}</button>
+          <button class="primary-button submit-button" type="submit" id="historiaSubmit">Salvar página ${icon("arrow", 17)}</button>
           <button class="more-button" type="button" id="historiaRestore">Restaurar padrão</button>
           <a class="more-button" href="${info.page}">Ver página pública</a>
           <p class="form-status" id="historiaStatus" role="status" hidden></p>
@@ -1003,7 +1007,7 @@ function renderEditarHistoria() {
         await saveHistoriaItem(session, historiaFormItem(key, content, imageUrl || current.image));
         current = { ...content, image: imageUrl ? "(nova imagem enviada)" : current.image };
         dirty = false;
-        showStatus("História salva. A página pública já mostra a nova versão.");
+        showStatus("Página salva. A página pública já mostra a nova versão.");
       } catch (error) {
         showStatus(error.message || "Não foi possível salvar.");
       } finally {
@@ -1012,7 +1016,7 @@ function renderEditarHistoria() {
     });
 
     document.getElementById("historiaRestore").onclick = async () => {
-      if (!window.confirm("Restaurar o texto e a imagem padrão desta história?")) return;
+      if (!window.confirm("Restaurar o texto e a imagem padrão desta página?")) return;
       showStatus("Restaurando padrão…");
       try {
         await saveHistoriaItem(session, historiaFormItem(key, info.padrao, info.padrao.image));
@@ -1065,7 +1069,7 @@ const CONTEUDOS_CAMPOS = [
     ["listaOficinasTitulo", "Oficinas: título"], ["listaOficinasIntro", "Oficinas: introdução", "textarea"],
     ["listaNoticiasTitulo", "Notícias: título"], ["listaNoticiasIntro", "Notícias: introdução", "textarea"]
   ]],
-  ["Agendar Visita com Grupo", [
+  ["Agendamento de Visitas", [
     ["agendarEyebrow", "Texto pequeno"], ["agendarTitulo", "Título"], ["agendarIntro", "Introdução/instruções", "textarea"]
   ]],
   ["Contato", [
@@ -1280,6 +1284,7 @@ else if (page === "editar-historia") renderEditarHistoria();
 else if (page === "editar-conteudos") renderEditarConteudos();
 else if (page === "historia-museu") renderHistoriaMuseu();
 else if (page === "historia-gustavo") renderHistoriaGustavo();
+else if (page === "exposicao-longa-duracao") renderExposicaoLongaDuracao();
 else if (page === "agendar") renderAgendar();
 else if (page === "agendados") renderAgendados();
 else if (page === "contato") renderContato();

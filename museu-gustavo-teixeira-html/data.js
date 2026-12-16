@@ -18,7 +18,7 @@ function slugify(text = "") {
 
 // As Histórias editáveis são guardadas como registros de "noticias" com estes
 // slugs fixos; elas nunca aparecem nas listagens públicas de notícias.
-const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira"];
+const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira", "exposicao-longa-duracao"];
 const CONTEUDOS_SLUG = "conteudos-do-site";
 const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
@@ -61,7 +61,7 @@ const CONTEUDOS_PADRAO = {
   listaNoticiasTitulo: "Notícias",
   listaNoticiasIntro: "Novidades, avisos e bastidores do Museu Municipal Gustavo Teixeira.",
   agendarEyebrow: "Visitas em grupo",
-  agendarTitulo: "Agendar Visita com Grupo",
+  agendarTitulo: "Agendamento de Visitas",
   agendarIntro: "Preencha os dados da instituição, escola ou grupo. O museu recebe até <strong>duas excursões por dia</strong> e não abre às segundas-feiras.",
   contatoEyebrow: "Contato",
   contatoTitulo: "Fale com o Museu",
@@ -91,6 +91,7 @@ function conteudosFromItem(item) {
   Object.keys(CONTEUDOS_PADRAO).forEach((key) => {
     if (typeof dados.textos[key] === "string" && dados.textos[key].trim()) merged[key] = dados.textos[key];
   });
+  if (merged.agendarTitulo === "Agendar Visita com Grupo") merged.agendarTitulo = CONTEUDOS_PADRAO.agendarTitulo;
   return merged;
 }
 

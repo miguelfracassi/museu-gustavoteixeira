@@ -837,7 +837,7 @@ body.menu-open { overflow: hidden; }
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 24px;
   margin-left: auto;
   font-size: 15.5px;
   font-weight: 500;
@@ -909,10 +909,10 @@ body.menu-open { overflow: hidden; }
   transition: background .15s ease, color .15s ease;
 }
 .nav-dropdown a:hover, .nav-dropdown a:focus-visible { background: #fafafa; color: var(--red); }
-@media (min-width: 1021px) {
+@media (min-width: 1241px) {
   .hamburger { display: none; }
 }
-@media (max-width: 1020px) {
+@media (max-width: 1240px) {
   .main-nav { display: none; }
 }
 

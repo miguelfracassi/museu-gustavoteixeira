@@ -100,9 +100,25 @@ const HISTORIA_MUSEU_PADRAO = {
     ]
 };
 
+const EXPOSICAO_LONGA_PADRAO = {
+    eyebrow: "Exposições",
+    title: "Exposição de Longa Duração",
+    image: "images/museu-predio.webp",
+    imageAlt: "Prédio do Museu Municipal Gustavo Teixeira",
+    caption: "“Percorrer São Pedro”, exposição de longa duração do Museu Municipal Gustavo Teixeira.",
+    paragraphs: [
+      "“Percorrer São Pedro” constitui o principal eixo curatorial do Museu Municipal Gustavo Teixeira. Organizada em sete núcleos temáticos, a exposição de longa duração apresenta diferentes aspectos da história do município, convidando o visitante a conhecer os processos que contribuíram para a formação territorial, urbana, social e cultural de São Pedro ao longo de mais de dois séculos.",
+      "A exposição propõe uma leitura da cidade a partir de seu patrimônio histórico, arquitetônico, artístico e cultural, destacando as relações estabelecidas entre a população, o território e seus modos de vida. A paisagem natural, marcada pela Serra do Itaqueri, pelo ribeirão Samambaia e pelo córrego Pinheiros, também integra essa narrativa, contribuindo para a compreensão dos processos de ocupação e desenvolvimento do município.",
+      "Por meio de objetos, fotografias, documentos e outros testemunhos materiais, os sete núcleos expositivos apresentam diferentes períodos e acontecimentos da história local, evidenciando as transformações, permanências e características que marcaram a trajetória da cidade. Os elementos reunidos permitem estabelecer conexões entre passado e presente, valorizando as memórias e experiências das diferentes gerações que contribuíram para a construção da identidade são-pedrense.",
+      "Mais do que apresentar acontecimentos históricos, “Percorrer São Pedro” busca proporcionar uma experiência de conhecimento e reflexão sobre a cidade, seus habitantes e seu patrimônio. A exposição convida o público a reconhecer a importância da preservação da memória coletiva e a compreender como os aspectos históricos, naturais e culturais permanecem presentes na vida da comunidade.",
+      "A proposta curatorial busca, assim, ampliar o conhecimento sobre São Pedro, valorizar suas referências culturais e fortalecer os vínculos entre a população, sua história e seu patrimônio, reafirmando o papel do Museu Municipal Gustavo Teixeira na preservação e difusão da memória local."
+]
+};
+
 const HISTORIAS = {
   museu: { slug: "historia-do-museu", page: "historia-do-museu.html", label: "O Museu", padrao: HISTORIA_MUSEU_PADRAO },
-  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "O Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO }
+  gustavo: { slug: "historia-do-gustavo-teixeira", page: "historia-gustavo-teixeira.html", label: "O Gustavo Teixeira", padrao: HISTORIA_GUSTAVO_PADRAO },
+  longa: { slug: "exposicao-longa-duracao", page: "exposicoes/longa-duracao", label: "Exposição de Longa Duração", padrao: EXPOSICAO_LONGA_PADRAO }
 };
 
 // Mescla um registro editado (tipo "noticias", slug fixo) sobre o padrão.
@@ -142,3 +158,4 @@ async function renderHistoria(key) {
 
 function renderHistoriaMuseu() { renderHistoria("museu"); }
 function renderHistoriaGustavo() { renderHistoria("gustavo"); }
+function renderExposicaoLongaDuracao() { renderHistoria("longa"); }
