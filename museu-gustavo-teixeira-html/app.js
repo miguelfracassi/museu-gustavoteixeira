@@ -337,8 +337,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.25.0 - 16/12/2026</span>
-          <span>Última Atualização: 16/12/2026 19:00</span>
+          <span>Versão: 1.26.0 - 17/12/2026</span>
+          <span>Última Atualização: 17/12/2026 11:06</span>
         </p>
       </div>
     </footer>`;
@@ -464,7 +464,7 @@ async function renderHome(refreshed = false) {
 
   chrome(`
     <section class="hero">
-      <video class="hero-video" src="images/museu-video-novo.mp4" autoplay preload="auto" fetchpriority="high" muted loop playsinline aria-label="Vídeo aéreo do Museu Municipal Gustavo Teixeira"></video>
+      <video class="hero-video" src="images/museu-video-tour.mp4" autoplay preload="auto" fetchpriority="high" muted loop playsinline aria-label="Vídeo do Museu Municipal Gustavo Teixeira"></video>
       <div class="hero-bar">
         <div>
           <h1 data-conteudo="homeTitulo">${escapeHtml(c.homeTitulo)}</h1>
