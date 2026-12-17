@@ -337,8 +337,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.26.1 - 17/12/2026</span>
-          <span>Última Atualização: 17/12/2026 18:04</span>
+          <span>Versão: 1.27.0 - 17/12/2026</span>
+          <span>Última Atualização: 17/12/2026 18:08</span>
         </p>
       </div>
     </footer>`;
@@ -2417,3 +2417,46 @@ else if (page === "publicacoes") renderPublicacoes();
 else if (page === "livro") renderLivro();
 else if (page === "editar-publicacao") renderEditarPublicacao();
 else if (page === "ferias-no-museu") renderFerias();
+
+function renderAdministrarCookies() {
+  document.body.insertAdjacentHTML("beforeend", `
+  <div class="cookie-overlay" id="cookie-overlay">
+    <div class="cookie-modal" role="dialog" aria-modal="true" aria-label="Administrar Cookies">
+      <button class="cookie-fechar" id="cookie-fechar" aria-label="Fechar">×</button>
+      <h2>Administrar Cookies</h2>
+      <p>Escolha quais cookies você aceita. Os necessários fazem o site funcionar, como manter o login do funcionário e lembrar o que você já fechou. Os de medição ajudam a saber quantas pessoas visitam o site.</p>
+      <div class="cookie-opcao"><span><strong>Necessários</strong><br>Essenciais para o site funcionar.</span><input type="checkbox" checked disabled></div>
+      <div class="cookie-opcao"><span><strong>Medição e visitas</strong><br>Ajuda a entender como o site é usado.</span><input type="checkbox" id="cookie-medicao"></div>
+      <div class="cookie-botoes" style="margin-top:16px">
+        <button class="cookie-btn cookie-aceito" id="cookie-salvar">Salvar escolhas</button>
+        <button class="cookie-btn cookie-branco" id="cookie-aceitar-todos">Aceitar todos</button>
+      </div>
+    </div>
+  </div>`);
+  const fechar = () => { location.href = "index.html"; };
+  document.getElementById("cookie-fechar").onclick = fechar;
+  document.getElementById("cookie-overlay").addEventListener("click", (e) => { if (e.target.id === "cookie-overlay") fechar(); });
+  document.getElementById("cookie-salvar").onclick = () => {
+    localStorage.setItem("museu-cookies", document.getElementById("cookie-medicao").checked ? "aceito" : "necessarios");
+    fechar();
+  };
+  document.getElementById("cookie-aceitar-todos").onclick = () => { localStorage.setItem("museu-cookies", "aceito"); fechar(); };
+}
+
+function mostrarBannerCookies() {
+  if (localStorage.getItem("museu-cookies")) return;
+  if (page === "administrar-cookies") return;
+  document.body.insertAdjacentHTML("beforeend", `
+  <div class="cookie-banner" id="cookie-banner" role="region" aria-label="Aviso de cookies">
+    <p><strong>Esse site utiliza Cookies.</strong> Cookies são arquivinhos guardados no seu navegador para o site lembrar de você, como manter o login e o que você já fechou. Acesse a nossa política de cookies clicando <a href="privacidade.html">aqui</a>.</p>
+    <div class="cookie-botoes">
+      <button class="cookie-btn cookie-aceito" id="cookie-aceito">Aceito</button>
+      <button class="cookie-btn cookie-branco" id="cookie-nao-aceito">Não Aceito</button>
+      <a class="cookie-btn cookie-branco" href="administrar-cookies.html">Administrar Cookies</a>
+    </div>
+  </div>`);
+  document.getElementById("cookie-aceito").onclick = () => { localStorage.setItem("museu-cookies", "aceito"); document.getElementById("cookie-banner").remove(); };
+  document.getElementById("cookie-nao-aceito").onclick = () => { localStorage.setItem("museu-cookies", "necessarios"); document.getElementById("cookie-banner").remove(); };
+}
+if (page === "administrar-cookies") renderAdministrarCookies();
+mostrarBannerCookies();
