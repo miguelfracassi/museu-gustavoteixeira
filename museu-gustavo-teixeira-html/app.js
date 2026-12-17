@@ -246,14 +246,6 @@ function chrome(content) {
           <a href="publicacoes.html">Publicações</a>
           <a href="agendar.html">Agendamento de Visitas</a>
           <a href="contato.html">Contato</a>
-          <div class="nav-stories nav-extra" id="navExtra">
-            <button type="button" class="nav-stories-button nav-extra-button" id="navExtraButton" aria-haspopup="true" aria-expanded="false" aria-label="Mais opções">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-            </button>
-            <div class="nav-dropdown nav-extra-dropdown">
-              <a href="ferias-no-museu.html">Férias no Museu</a>
-            </div>
-          </div>
         </nav>
         <button class="hamburger" type="button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span><span></span>
@@ -291,7 +283,6 @@ function chrome(content) {
         <a href="publicacoes.html">Publicações</a>
         <a href="agendar.html">Agendamento de Visitas</a>
         <a href="contato.html">Contato</a>
-        <a href="ferias-no-museu.html">Férias no Museu</a>
       </nav>
       <div class="menu-hours" id="menuHours">
         <strong class="${status.open ? "is-open" : "is-closed"}">${status.label}</strong>
@@ -337,8 +328,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.27.0 - 17/12/2026</span>
-          <span>Última Atualização: 17/12/2026 18:08</span>
+          <span>Versão: 1.27.1 - 17/12/2026</span>
+          <span>Última Atualização: 17/12/2026 18:27</span>
         </p>
       </div>
     </footer>`;
