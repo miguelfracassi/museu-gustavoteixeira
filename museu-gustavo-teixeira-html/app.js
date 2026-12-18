@@ -924,7 +924,7 @@ async function renderPainelSecretaria(session) {
         ${types.map((type) => {
           const items = initialItems(type);
           return `
-            <div class="panel-section">
+            <div class="panel-section" id="painel-${type}">
               <div class="section-header"><h2>${TYPES[type].label}</h2></div>
               ${items.length ? `<div class="panel-list">${items.map((item) => `
                 <div class="panel-item">
@@ -990,7 +990,10 @@ async function renderPainel() {
         <h1>Painel do funcionário</h1>
         <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
-        <div class="panel-section">
+        <div class="painel-grade">
+          ${[["Publicações","painel-publicacoes","#b30000"],["Foto dos usuários","painel-fotos","#7b1fa2"],["Conteúdos do site","painel-conteudos","#1565c0"],["Exposições","painel-exposicoes","#2e7d32"],["Atividades culturais","painel-atividades-culturais","#ef6c00"],["Oficinas","painel-oficinas","#00838f"],["Notícias","painel-noticias","#c62828"],["Agendamentos","painel-excursoes","#4527a0"],["Contatos","painel-contatos","#00695c"]].map(([nome,id,cor])=>`<button type="button" class="painel-quadrado" style="background:${cor}" data-painel-ir="${id}"><span>${nome}</span></button>`).join("")}
+        </div>
+        <div class="panel-section" id="painel-publicacoes">
           <div class="section-header"><h2>Publicações</h2><a class="primary-button publicar-livro-destaque" href="publicar-livro.html">+ Publicar livro</a></div>
           ${publicacoesAtuais().length ? `<div class="panel-list">${publicacoesAtuais().map((livro) => `
             <div class="panel-item">
@@ -1003,11 +1006,11 @@ async function renderPainel() {
             </div>`).join("")}</div>` : '<p class="empty-state">Nenhum livro publicado ainda. Clique em + Publicar livro para publicar o primeiro.</p>'}
         </div>
 
-        <div class="panel-section">
+        <div class="panel-section" id="painel-fotos">
           <div class="section-header"><h2>Foto dos usuários</h2></div>
           ${["Luiz Fernando","Miguel Fracassi"].map(nome=>`<div class="panel-item"><div class="galeria-panel-item">${fotoAutor(nome)?`<img class="author-photo" src="${escapeHtml(fotoAutor(nome))}" alt="" />`:""}<div><strong>${nome}</strong></div></div><label class="more-button">Mudar foto<input type="file" accept="image/*" data-autor-foto="${nome}" hidden /></label></div>`).join("")}
         </div>
-        <div class="panel-section">
+        <div class="panel-section" id="painel-conteudos">
           <div class="section-header"><h2>Conteúdos do site</h2><a class="more-button" href="editar-conteudos.html">Editar conteúdos</a></div>
           <div class="panel-list">
             <div class="panel-item">
@@ -1109,6 +1112,7 @@ async function renderPainel() {
       clearSession();
       window.location.href = "bemvindo-funcionario.html";
     };
+    document.querySelectorAll("[data-painel-ir]").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.painelIr)?.scrollIntoView({behavior:"smooth"}));
     document.querySelectorAll("[data-autor-foto]").forEach((input) => {
       input.onchange = async () => {
         const file = input.files[0]; if (!file) return;
