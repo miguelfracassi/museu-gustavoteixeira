@@ -1292,4 +1292,4 @@ img.popup-media { background: transparent; }
 .cookie-opcao { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #eee; }
 .cookie-fechar { position: absolute; top: 10px; right: 14px; border: 0; background: transparent; color: #d90416; font-size: 24px; cursor: pointer; }
 
-.author-line{display:inline-flex;align-items:center;gap:8px}.author-photo{width:28px;height:28px;min-width:28px;border-radius:50%;object-fit:cover;object-position:center}
+.author-line{display:inline-flex;align-items:center;gap:8px}.author-photo{width:28px!important;height:28px!important;min-width:28px;max-width:28px;flex:0 0 28px;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:center}
