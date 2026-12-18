@@ -17,6 +17,34 @@
     {
       "source": "/blib-digital/:slug",
       "destination": "/livro"
+    },
+    {
+      "source": "/configuracoes",
+      "destination": "/painel-funcionario"
+    },
+    {
+      "source": "/configuracoes/:secao",
+      "destination": "/painel-funcionario"
+    },
+    {
+      "source": "/publicar/blog",
+      "destination": "/publicar-noticia"
+    },
+    {
+      "source": "/publicar/livro",
+      "destination": "/publicar-livro"
+    },
+    {
+      "source": "/publicar/exposicao",
+      "destination": "/registrar-exposicao"
+    },
+    {
+      "source": "/publicar/oficina",
+      "destination": "/registrar-oficinas"
+    },
+    {
+      "source": "/publicar/atividade",
+      "destination": "/registrar-atividade-cultural"
     }
   ],
   "headers": [
