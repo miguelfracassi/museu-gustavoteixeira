@@ -952,6 +952,32 @@ function autoresAtuais(){try{const i=initialItems("noticias").find(x=>x.slug===A
 function fotoAutor(nome){const a=autoresAtuais();return a[nome]||a[nome.includes("Miguel")?"Miguel Fracassi":nome]||(nome.includes("Miguel")?"images/miguel-fracassi.webp?v=2":"")}
 async function salvarAutores(session,mapa){await saveHistoriaItem(session,{slug:AUTORES_SLUG,title:"Fotos dos autores",description:JSON.stringify(mapa),author:"",photos:[]})}
 
+
+function abrirCorteFoto(file, aoSalvar){
+  const url = URL.createObjectURL(file);
+  const fundo = document.createElement("div"); fundo.className = "corte-fundo";
+  fundo.innerHTML = `<div class="corte-caixa"><h2>Ajustar foto</h2><div class="corte-area"><img id="corteImg" src="${url}" alt="" /><div class="corte-circulo"></div></div><label>Zoom <input type="range" id="corteZoom" min="1" max="3" step="0.01" value="1" /></label><p>Arraste a foto pra posicionar</p><div class="corte-botoes"><button type="button" id="corteCancelar">Cancelar</button><button type="button" id="corteSalvar" class="primary-button">Salvar foto</button></div></div>`;
+  document.body.appendChild(fundo);
+  const img = fundo.querySelector("#corteImg"), zoom = fundo.querySelector("#corteZoom");
+  let escala=1, x=0, y=0, arrastando=false, sx=0, sy=0;
+  const aplicar=()=>{ img.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px) scale(${escala})`; };
+  img.onload=()=>{ const base=280/Math.min(img.naturalWidth,img.naturalHeight); img.style.width=img.naturalWidth*base+"px"; img.style.height=img.naturalHeight*base+"px"; aplicar(); };
+  zoom.oninput=()=>{ escala=Number(zoom.value); aplicar(); };
+  img.onpointerdown=e=>{ arrastando=true; sx=e.clientX-x; sy=e.clientY-y; img.setPointerCapture(e.pointerId); };
+  img.onpointermove=e=>{ if(!arrastando) return; x=e.clientX-sx; y=e.clientY-sy; aplicar(); };
+  img.onpointerup=()=>arrastando=false;
+  fundo.querySelector("#corteCancelar").onclick=()=>fundo.remove();
+  fundo.querySelector("#corteSalvar").onclick=async()=>{
+    const bitmap=await createImageBitmap(file);
+    const base=280/Math.min(bitmap.width,bitmap.height);
+    const lado=280/(base*escala);
+    const cx=bitmap.width/2 - x/(base*escala), cy=bitmap.height/2 - y/(base*escala);
+    const canvas=document.createElement("canvas"); canvas.width=400; canvas.height=400;
+    canvas.getContext("2d").drawImage(bitmap, cx-lado/2, cy-lado/2, lado, lado, 0, 0, 400, 400);
+    fundo.remove(); aoSalvar(canvas.toDataURL("image/jpeg",0.9));
+  };
+}
+
 async function renderPainel() {
   const session = requireAuth();
   if (!session) return;
@@ -1086,9 +1112,7 @@ async function renderPainel() {
     document.querySelectorAll("[data-autor-foto]").forEach((input) => {
       input.onchange = async () => {
         const file = input.files[0]; if (!file) return;
-        const bitmap = await createImageBitmap(file); const lado = Math.min(bitmap.width, bitmap.height); const canvas = document.createElement("canvas"); canvas.width = 400; canvas.height = 400; canvas.getContext("2d").drawImage(bitmap, (bitmap.width-lado)/2, (bitmap.height-lado)/2, lado, lado, 0, 0, 400, 400); const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-        const mapa = autoresAtuais(); mapa[input.dataset.autorFoto] = dataUrl;
-        await salvarAutores(session, mapa); draw();
+        abrirCorteFoto(file, async (dataUrl) => { const mapa = autoresAtuais(); mapa[input.dataset.autorFoto] = dataUrl; await salvarAutores(session, mapa); draw(); });
       };
     });
     document.querySelectorAll("[data-delete-slug]").forEach((button) => {
