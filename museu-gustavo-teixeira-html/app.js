@@ -2493,6 +2493,11 @@ function renderFerias() {
     </section>`);
 }
 
+
+function renderAcervoColecoes(){
+  chrome(`<section class="page-shell"><span class="eyebrow">Explore o Museu</span><h1>Acervo e Coleções</h1><p class="page-intro">O acervo do Museu Municipal Gustavo Teixeira guarda peças, documentos e fotografias que contam a história de São Pedro e do patrono Gustavo Teixeira. Em breve, as coleções estarão aqui, item por item.</p></section>`);
+}
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
@@ -2507,9 +2512,6 @@ else if (page === "editar-popup") renderEditarPopup();
 else if (page === "historia-museu") renderHistoriaMuseu();
 else if (page === "historia-gustavo") renderHistoriaGustavo();
 
-function renderAcervoColecoes(){
-  chrome(`<section class="page-shell"><span class="eyebrow">Explore o Museu</span><h1>Acervo e Coleções</h1><p class="page-intro">O acervo do Museu Municipal Gustavo Teixeira guarda peças, documentos e fotografias que contam a história de São Pedro e do patrono Gustavo Teixeira. Em breve, as coleções estarão aqui, item por item.</p></section>`);
-}
 else if (page === "exposicao-longa-duracao") renderExposicaoLongaDuracao();
 else if (page === "acervo-e-colecoes") renderAcervoColecoes();
 else if (page === "agendar") renderAgendar();

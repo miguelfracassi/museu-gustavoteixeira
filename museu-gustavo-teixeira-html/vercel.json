@@ -49,6 +49,10 @@
     {
       "source": "/publicar/atividade",
       "destination": "/registrar-atividade-cultural"
+    },
+    {
+      "source": "/acervo-e-colecoes",
+      "destination": "/acervo-e-colecoes.html"
     }
   ],
   "headers": [
