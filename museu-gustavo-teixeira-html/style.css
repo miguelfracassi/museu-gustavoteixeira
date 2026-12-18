@@ -1307,3 +1307,5 @@ img.popup-media { background: transparent; }
 .sso-intro{min-height:100vh;background:#fff;display:flex;align-items:center;justify-content:center;font-family:Rawline,Arial,sans-serif;padding:20px}.sso-intro-card{max-width:520px;text-align:center;animation:ssoIntro .6s ease}.sso-intro-card p{font-size:1.1rem;line-height:1.6;color:#444}.sso-intro-passo{color:#a80000;font-weight:600}@keyframes ssoIntro{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 
 .sso-niveis{text-align:left;display:flex;flex-direction:column;gap:16px;margin:8px 0}.sso-nivel{display:flex;gap:12px;align-items:center;animation:ssoIntro .6s ease}.sso-nivel-icone{font-size:2rem}
+
+.carregando{width:44px;height:44px;margin:80px auto;border:5px solid #eee;border-top-color:#a80000;border-radius:50%;animation:carregandoGira .8s linear infinite}@keyframes carregandoGira{to{transform:rotate(360deg)}}
