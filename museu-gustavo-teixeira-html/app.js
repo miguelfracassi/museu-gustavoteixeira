@@ -991,7 +991,7 @@ async function renderPainel() {
         <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
         <div class="painel-grade">
-          ${[["Publicações","painel-publicacoes","#b30000"],["Foto dos usuários","painel-fotos","#7b1fa2"],["Conteúdos do site","painel-conteudos","#1565c0"],["Exposições","painel-exposicoes","#2e7d32"],["Atividades culturais","painel-atividades-culturais","#ef6c00"],["Oficinas","painel-oficinas","#00838f"],["Notícias","painel-noticias","#c62828"],["Agendamentos","painel-excursoes","#4527a0"],["Contatos","painel-contatos","#00695c"]].map(([nome,id,cor])=>`<button type="button" class="painel-quadrado" style="background:${cor}" data-painel-ir="${id}"><span>${nome}</span></button>`).join("")}
+          ${[["Publicações","painel-publicacoes","#a80000"],["Foto dos usuários","painel-fotos","#a80000"],["Conteúdos do site","painel-conteudos","#a80000"],["Exposições","painel-exposicoes","#a80000"],["Atividades culturais","painel-atividades-culturais","#a80000"],["Oficinas","painel-oficinas","#a80000"],["Notícias","painel-noticias","#a80000"],["Agendamentos","painel-excursoes","#a80000"],["Contatos","painel-contatos","#a80000"]].map(([nome,id,cor])=>`<button type="button" class="painel-quadrado" style="background:${cor}" data-painel-ir="${id}"><span>${nome}</span></button>`).join("")}
         </div>
         <div class="panel-section" id="painel-publicacoes">
           <div class="section-header"><h2>Publicações</h2><a class="primary-button publicar-livro-destaque" href="publicar-livro.html">+ Publicar livro</a></div>
