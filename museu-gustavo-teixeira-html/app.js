@@ -991,6 +991,28 @@ function renderComoUso(){
   </section>`);
 }
 
+
+function ssoSession(){try{return JSON.parse(localStorage.getItem("museu-sso")||"null")}catch{return null}}
+async function renderSso(){
+  const path=location.pathname;
+  if(path==="/sso"||path==="/sso/"){
+    document.body.innerHTML=`<main class="sso-login"><h1>Olá! Bem Vindo(a) ao SSO</h1><form id="ssoForm"><label>Nome de Usuário<input id="ssoUsuario" autocomplete="username" required /></label><label>Senha<input id="ssoSenha" type="password" autocomplete="current-password" required /></label><button class="primary-button" type="submit">Entrar</button><p id="ssoErro" role="status"></p></form></main>`;
+    document.getElementById("ssoForm").onsubmit=async e=>{e.preventDefault();const r=await fetch("/api/sso-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usuario:document.getElementById("ssoUsuario").value,senha:document.getElementById("ssoSenha").value})});const d=await r.json().catch(()=>({}));if(!d.ok){document.getElementById("ssoErro").textContent=d.erro||"Não foi possível entrar.";return}localStorage.setItem("museu-sso",JSON.stringify(d));location.href="/sso/visao-geral"};
+    return;
+  }
+  const sess=ssoSession(); if(!sess){location.href="/sso";return}
+  const menu=`<aside class="sso-menu"><strong>SSO</strong><span>${escapeHtml(sess.nome)}${sess.role==="ti"?" · TI":""}</span><a href="/sso/visao-geral">Visão geral</a><a href="/configuracoes/excursoes">Agendamentos</a><a href="/configuracoes/contatos">Solicitação de contato</a><a href="/configuracoes/blog">Blog</a><a href="/configuracoes/publicacoes">Publicações</a><a href="/configuracoes">Painel de funcionários</a><a href="/password-reset">Mudar senha</a>${sess.role==="ti"?'<a href="/danger-ti">Danger TI</a>':""}<button type="button" id="ssoSair">Sair</button></aside>`;
+  const ag=initialItems("excursoes").length, ct=initialItems("contatos").length;
+  let corpo="";
+  if(path.includes("update-ti")) corpo=`<h1>Atualizações do Site</h1><p>Última atualização do site, com texto, horário e quem publicou.</p><div class="panel-item"><div><strong>Versão 1.28.1</strong><span>17/12/2026 · Publicado por Miguel Fracassi</span></div></div>`;
+  else if(path.includes("danger")) corpo=sess.role==="ti"?`<h1>Danger TI</h1><p>Publicar avisos importantes, como site com instabilidade, e marcar como resolvido.</p><form id="dangerForm"><label>Aviso<input id="dangerTitulo" required /></label><button class="primary-button" type="submit">Publicar aviso</button></form><div id="dangerLista"></div>`:`<h1>Danger TI</h1><p>Área só do TI.</p>`;
+  else corpo=`<h1>Visão geral</h1><div class="painel-grade"><div class="panel-item"><div><strong>${ag}</strong><span>agendamentos</span></div></div><div class="panel-item"><div><strong>${ct}</strong><span>contatos para responder</span></div></div></div><h2>Atualizações do Site</h2><div class="panel-item"><div><strong>Versão 1.28.1</strong><span>17/12/2026 · Publicado por Miguel Fracassi</span></div><a class="more-button" href="/sso/update-ti">Ver mais</a></div><h2>Criar solicitação pro site</h2><form id="solicForm"><label>Pra quando essa atualização?<input id="solQuando" required /></label><label>Qual essa atualização?<textarea id="solQual" required></textarea></label><label>Retirar algo?<input id="solRetirar" /></label><button class="primary-button" type="submit">Enviar solicitação</button><p id="solOk"></p></form>`;
+  chrome(`<section class="page-shell sso-layout">${menu}<div class="sso-corpo">${corpo}</div></section>`);
+  document.getElementById("ssoSair").onclick=()=>{localStorage.removeItem("museu-sso");location.href="/sso"};
+  const sf=document.getElementById("solicForm"); if(sf) sf.onsubmit=e=>{e.preventDefault();document.getElementById("solOk").textContent="Solicitação registrada.";sf.reset()};
+  const df=document.getElementById("dangerForm"); if(df) df.onsubmit=e=>{e.preventDefault();const t=document.getElementById("dangerTitulo").value;document.getElementById("dangerLista").innerHTML+=`<div class="panel-item"><div><strong>${escapeHtml(t)}</strong><span>Em andamento</span></div><button type="button" onclick="this.parentElement.querySelector('span').textContent='Resolvido'">Marcar resolvido</button></div>`;df.reset()};
+}
+
 async function renderPainel() {
   const session = requireAuth();
   if (!session) return;
@@ -2452,6 +2474,7 @@ else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
 else if (page === "como-uso") renderComoUso();
+else if (page === "sso") renderSso();
 else if (page === "editar-historia") renderEditarHistoria();
 else if (page === "editar-conteudos") renderEditarConteudos();
 else if (page === "editar-popup") renderEditarPopup();
