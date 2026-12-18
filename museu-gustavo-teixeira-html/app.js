@@ -470,17 +470,21 @@ async function renderHome(refreshed = false) {
     </section>
 
 
-    <section class="section">
-      ${sectionHeader(c.secaoExposicoesEyebrow, c.secaoExposicoesTitulo, "exposicoes.html", "secaoExposicoesEyebrow", "secaoExposicoesTitulo")}
-      <div id="exhibitionCarousel"></div>
-    </section>
-
     <section class="section dark-band">
       <div class="section-header"><div><span class="eyebrow">Explore</span><h2>Explore o Museu</h2></div></div>
       <nav class="explore-grid" aria-label="Explore o Museu">
         <a class="explore-card" href="exposicoes/longa-duracao"><strong>Exposição de Longa Duração</strong><span>Percorrer São Pedro, a exposição permanente do museu</span></a>
         <a class="explore-card" href="/acervo-e-colecoes"><strong>Acervo e Coleções</strong><span>Conheça as peças e coleções do museu</span></a>
       </nav>
+    </section>
+
+    <section class="section">
+      ${sectionHeader(c.secaoExposicoesEyebrow, c.secaoExposicoesTitulo, "exposicoes.html", "secaoExposicoesEyebrow", "secaoExposicoesTitulo")}
+      <div id="exhibitionCarousel"></div>
+    </section>
+
+    <section class="section dark-band">
+      ${sectionHeader(c.secaoAtividadesEyebrow, c.secaoAtividadesTitulo, "exposicoes/longa-duracao", "secaoAtividadesEyebrow", "secaoAtividadesTitulo")}
       <p class="longa-home-texto" data-conteudo="secaoLongaTexto">${escapeHtml(c.secaoLongaTexto)}</p>
       <div class="longa-home-fotos" aria-label="Fotos da exposição Percorrer São Pedro">
         <div class="longa-home-track">
