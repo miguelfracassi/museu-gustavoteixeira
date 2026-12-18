@@ -328,8 +328,8 @@ function chrome(content) {
           <a href="https://www.instagram.com/miguel.fracassi/" target="_blank" rel="noopener noreferrer">Miguel</a>
         </p>
         <p class="footer-version">
-          <span>Versão: 1.27.1 - 17/12/2026</span>
-          <span>Última Atualização: 17/12/2026 18:27</span>
+          <span>Versão: 1.28.0 - 17/12/2026</span>
+          <span>Última Atualização: 17/12/2026 21:15</span>
         </p>
       </div>
     </footer>`;
@@ -420,7 +420,7 @@ function card(type, item) {
         <span class="card-overlay">
           <h3>${escapeHtml(item.title)}</h3>
           <span class="card-date">${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
-          ${type === "noticias" && item.author ? `<span class="author-line">Publicado por: ${escapeHtml(item.author)}</span>` : ""}
+          ${type === "noticias" && item.author ? `<span class="author-line">${item.author.includes("Miguel") ? `<img class="author-photo" src="images/miguel-fracassi.webp" alt="Miguel Fracassi" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
         </span>
       </a>
     </article>`;
@@ -608,7 +608,7 @@ async function renderDetail(type, refreshed = false) {
       <div class="detail-meta">
         <span>${icon("calendar", 17)} ${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
         ${item.duration_text ? `<span>${icon("clock", 17)} ${escapeHtml(item.duration_text)}</span>` : ""}
-        ${item.author ? `<span>Publicado por: ${escapeHtml(item.author)}</span>` : ""}
+        ${item.author ? `<span class="author-line">${item.author.includes("Miguel") ? `<img class="author-photo" src="images/miguel-fracassi.webp" alt="Miguel Fracassi" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
       </div>
       ${cardImage(item, true)}
       <div class="rich-text">${sanitizeHtml(item.description || "")}</div>
@@ -687,7 +687,7 @@ function renderForm(type) {
             <div class="author-select">
               <button type="button" class="author-button" id="authorButton"><span id="authorLabel">Selecione quem publica</span><span>⌄</span></button>
               <div class="author-menu" id="authorMenu" hidden>
-                ${["Luiz Fernando", "Outro", "Miguel"].map((name) => `<button type="button" data-author="${name}"><span class="author-avatar">${name[0]}</span>${name}</button>`).join("")}
+                ${["Luiz Fernando", "Outro", "Miguel Fracassi"].map((name) => `<button type="button" data-author="${name}"><span class="author-avatar">${name[0]}</span>${name}</button>`).join("")}
               </div>
             </div>
           </div>
