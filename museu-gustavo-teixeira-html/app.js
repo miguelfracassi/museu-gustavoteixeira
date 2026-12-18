@@ -998,7 +998,7 @@ async function renderSso(){
   const path=location.pathname;
   if(path==="/sso"||path==="/sso/"){
     document.body.innerHTML=`<main class="sso-login"><h1>Olá! Bem Vindo(a) ao SSO</h1><form id="ssoForm"><label>Nome de Usuário<input id="ssoUsuario" autocomplete="username" required /></label><label>Senha<input id="ssoSenha" type="password" autocomplete="current-password" required /></label><button class="primary-button" type="submit">Entrar</button><p id="ssoErro" role="status"></p></form></main>`;
-    document.getElementById("ssoForm").onsubmit=async e=>{e.preventDefault();const r=await fetch("/api/sso-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usuario:document.getElementById("ssoUsuario").value,senha:document.getElementById("ssoSenha").value})});const d=await r.json().catch(()=>({}));if(!d.ok){document.getElementById("ssoErro").textContent=d.erro||"Não foi possível entrar.";return}localStorage.setItem("museu-sso",JSON.stringify(d));location.href="/sso/visao-geral"};
+    document.getElementById("ssoForm").onsubmit=async e=>{e.preventDefault();const r=await fetch("/api/sso-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usuario:document.getElementById("ssoUsuario").value,senha:document.getElementById("ssoSenha").value})});const d=await r.json().catch(()=>({}));if(!d.ok){document.getElementById("ssoErro").textContent=d.erro||"Não foi possível entrar.";return}localStorage.setItem("museu-sso",JSON.stringify(d));location.href="/sso/introducao"};
     return;
   }
   const sess=ssoSession(); if(!sess){location.href="/sso";return}
@@ -1012,6 +1012,22 @@ async function renderSso(){
   const hb=document.getElementById("ssoHamburguer");hb.onclick=()=>{const l=document.getElementById("ssoMenuLinks");const aberto=l.classList.toggle("aberto");hb.setAttribute("aria-expanded",aberto);hb.setAttribute("aria-label",aberto?"Fechar menu":"Abrir menu")};document.getElementById("ssoSair").onclick=()=>{localStorage.removeItem("museu-sso");location.href="/sso"};
   const sf=document.getElementById("solicForm"); if(sf) sf.onsubmit=e=>{e.preventDefault();document.getElementById("solOk").textContent="Solicitação registrada.";sf.reset()};
   const df=document.getElementById("dangerForm"); if(df) df.onsubmit=e=>{e.preventDefault();const t=document.getElementById("dangerTitulo").value;document.getElementById("dangerLista").innerHTML+=`<div class="panel-item"><div><strong>${escapeHtml(t)}</strong><span>Em andamento</span></div><button type="button" onclick="this.parentElement.querySelector('span').textContent='Resolvido'">Marcar resolvido</button></div>`;df.reset()};
+}
+
+
+function renderSsoIntroducao(){
+  const sess=ssoSession(); if(!sess){location.href="/sso";return}
+  const passos=[
+    ["Pra que serve o SSO","O SSO é a entrada única da equipe do museu. Com um usuário e uma senha você acessa a visão geral, os agendamentos, os contatos e as atualizações do site, sem precisar de várias senhas."],
+    ["Níveis de segurança","Cada pessoa tem seu nível. O TI vê e faz tudo, incluindo o Danger TI. Os outros usuários gerenciam o conteúdo do museu, mas não mexem nas coisas de TI. Nunca compartilhe sua senha."],
+    ["Visão geral","Na visão geral você vê o resumo: quantos agendamentos chegaram, quantos contatos faltam responder e a última atualização do site."],
+    ["Solicitações","Precisa de uma mudança no site? Crie uma solicitação dizendo pra quando é, qual é a atualização e se é pra retirar algo. O TI recebe e faz."],
+    ["Pronto pra começar","Use o menu do lado para navegar. No celular, toque no hambúrguer. Bom trabalho!"]
+  ];
+  let i=0;
+  const draw=()=>{document.body.innerHTML=`<main class="sso-intro"><div class="sso-intro-card" key="${i}"><span class="sso-intro-passo">${i+1} de ${passos.length}</span><h1>${passos[i][0]}</h1><p>${passos[i][1]}</p><button class="primary-button" id="introContinuar" type="button">${i===passos.length-1?"Entrar":"Continuar"}</button></div></main>`;
+    document.getElementById("introContinuar").onclick=()=>{i++; if(i>=passos.length) location.href="/sso/visao-geral"; else draw();};};
+  draw();
 }
 
 async function renderPainel() {
@@ -2476,7 +2492,7 @@ else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
 else if (page === "como-uso") renderComoUso();
-else if (page === "sso") renderSso();
+else if (page === "sso") { if(location.pathname.includes("introducao")) renderSsoIntroducao(); else renderSso(); }
 else if (page === "editar-historia") renderEditarHistoria();
 else if (page === "editar-conteudos") renderEditarConteudos();
 else if (page === "editar-popup") renderEditarPopup();
