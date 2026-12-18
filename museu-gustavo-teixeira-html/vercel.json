@@ -3,6 +3,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/configuracoes/blog",
+      "destination": "/painel-funcionario"
+    },
+    {
       "source": "/exposicoes/longa-duracao",
       "destination": "/exposicao-longa-duracao"
     },

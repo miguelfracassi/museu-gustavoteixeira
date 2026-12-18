@@ -1113,7 +1113,7 @@ async function renderPainel() {
       clearSession();
       window.location.href = "bemvindo-funcionario.html";
     };
-    document.querySelectorAll("[data-painel-ir]").forEach(b=>b.onclick=()=>{location.href="/configuracoes/"+b.dataset.painelIr.replace("painel-","")}); if(secaoUrl){document.querySelector(".painel-grade")?.remove(); document.querySelectorAll(".panel-section").forEach(sec=>{if(sec.id!=="painel-"+secaoUrl) sec.remove()});}
+    document.querySelectorAll("[data-painel-ir]").forEach(b=>b.onclick=()=>{location.href="/configuracoes/"+b.dataset.painelIr.replace("painel-","")}); if(secaoUrl){document.querySelector(".painel-grade")?.remove(); document.querySelectorAll(".panel-section").forEach(sec=>{if(sec.id!=="painel-"+(secaoUrl==="blog"?"noticias":secaoUrl)) sec.remove()});}
     document.querySelectorAll("[data-autor-foto]").forEach((input) => {
       input.onchange = async () => {
         const file = input.files[0]; if (!file) return;
