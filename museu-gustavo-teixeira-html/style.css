@@ -1321,3 +1321,11 @@ img.popup-media { background: transparent; }
 .section-band,.atalhos{background:var(--dourado)}
 .main-nav a{position:relative}
 .main-nav a:hover{text-decoration:underline;text-underline-offset:6px}
+
+/* Institucional dourado, de verdade */
+.atalhos-section{background:#D9A631!important}
+.atalho-card{border-radius:0!important;box-shadow:none!important;transition:opacity .25s ease!important}
+.atalho-card:hover{opacity:.8;transform:none!important}
+.atalho-verde,.atalho-azul,.atalho-laranja,.atalho-vermelho{background:#111!important}
+.hero-copy h1,[data-conteudo="homeTitulo"]{font-family:Georgia,serif;font-size:clamp(2.4rem,6vw,4.8rem)!important;line-height:1.05}
+.eyebrow{color:#D9A631!important}
