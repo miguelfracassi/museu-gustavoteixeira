@@ -242,7 +242,16 @@ function chrome(content) {
               <a href="historia-gustavo-teixeira.html">Gustavo Teixeira</a>
             </div>
           </div>
-          <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+          <div class="nav-stories" id="navExplore">
+            <button type="button" class="nav-stories-button" aria-haspopup="true" aria-expanded="false">
+              Explore o Museu
+              <svg class="nav-stories-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-dropdown">
+              <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+              <a href="/acervo-e-colecoes">Acervo e Coleções</a>
+            </div>
+          </div>
           <a href="publicacoes.html">Publicações</a>
           <a href="agendar.html">Agendamento de Visitas</a>
           <a href="contato.html">Contato</a>
@@ -279,7 +288,16 @@ function chrome(content) {
             <a href="historia-gustavo-teixeira.html">Gustavo Teixeira</a>
           </div>
         </div>
-        <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+        <div class="menu-stories">
+          <button type="button" class="menu-stories-button" aria-expanded="false">
+            Explore o Museu
+            <svg class="menu-stories-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-submenu">
+            <a href="exposicoes/longa-duracao">Exposição de Longa Duração</a>
+            <a href="/acervo-e-colecoes">Acervo e Coleções</a>
+          </div>
+        </div>
         <a href="publicacoes.html">Publicações</a>
         <a href="agendar.html">Agendamento de Visitas</a>
         <a href="contato.html">Contato</a>
@@ -469,14 +487,6 @@ async function renderHome(refreshed = false) {
       </div>
     </section>
 
-
-    <section class="section dark-band">
-      <div class="section-header"><div><span class="eyebrow">Explore</span><h2>Explore o Museu</h2></div></div>
-      <nav class="explore-grid" aria-label="Explore o Museu">
-        <a class="explore-card" href="exposicoes/longa-duracao"><strong>Exposição de Longa Duração</strong><span>Percorrer São Pedro, a exposição permanente do museu</span></a>
-        <a class="explore-card" href="/acervo-e-colecoes"><strong>Acervo e Coleções</strong><span>Conheça as peças e coleções do museu</span></a>
-      </nav>
-    </section>
 
     <section class="section">
       ${sectionHeader(c.secaoExposicoesEyebrow, c.secaoExposicoesTitulo, "exposicoes.html", "secaoExposicoesEyebrow", "secaoExposicoesTitulo")}
