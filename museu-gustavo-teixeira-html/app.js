@@ -420,7 +420,7 @@ function card(type, item) {
         <span class="card-overlay">
           <h3>${escapeHtml(item.title)}</h3>
           <span class="card-date">${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
-          ${type === "noticias" && item.author ? `<span class="author-line">${item.author.includes("Miguel") ? `<img class="author-photo" src="images/miguel-fracassi.webp" alt="Miguel Fracassi" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
+          ${type === "noticias" && item.author ? `<span class="author-line">${item.author.includes("Miguel") ? `<img class="author-photo" src="images/miguel-fracassi.webp?v=2" alt="Miguel Fracassi" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
         </span>
       </a>
     </article>`;
@@ -608,7 +608,7 @@ async function renderDetail(type, refreshed = false) {
       <div class="detail-meta">
         <span>${icon("calendar", 17)} ${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
         ${item.duration_text ? `<span>${icon("clock", 17)} ${escapeHtml(item.duration_text)}</span>` : ""}
-        ${item.author ? `<span class="author-line">${item.author.includes("Miguel") ? `<img class="author-photo" src="images/miguel-fracassi.webp" alt="Miguel Fracassi" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
+        ${item.author ? `<span class="author-line">${item.author.includes("Miguel") ? `<img class="author-photo" src="images/miguel-fracassi.webp?v=2" alt="Miguel Fracassi" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
       </div>
       ${cardImage(item, true)}
       <div class="rich-text">${sanitizeHtml(item.description || "")}</div>
