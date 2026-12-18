@@ -978,6 +978,19 @@ function abrirCorteFoto(file, aoSalvar){
   };
 }
 
+
+function renderComoUso(){
+  chrome(`<section class="page-shell como-uso"><span class="eyebrow">Área do funcionário</span><h1>Como uso essa interface?</h1>
+  <p>Esta é a área de configurações do site do museu. Na tela principal ficam só os quadrados vermelhos. Cada quadrado abre uma parte do site para gerenciar.</p>
+  <h2>Os quadrados</h2><p>Publicações: livros da biblioteca digital. Foto dos usuários: foto de quem publica notícia, com zoom e arrastar para ajustar redonda. Conteúdos do site: textos fixos das páginas. Exposições, Atividades culturais e Oficinas: cadastrar, editar e excluir. Notícias: o blog do museu. Agendamentos: visitas de grupos recebidas. Contatos: mensagens do formulário.</p>
+  <h2>Cadastrar</h2><p>Dentro de cada parte tem o botão + Novo, que abre o formulário de cadastro. Também dá para ir direto: /publicar/blog, /publicar/livro, /publicar/exposicao, /publicar/oficina e /publicar/atividade.</p>
+  <h2>Editar e excluir</h2><p>Na lista de cada parte, Ver abre a página pública, Editar abre o formulário já preenchido e Excluir apaga depois de confirmar. Excluir não tem volta.</p>
+  <h2>Notícias e foto de quem publica</h2><p>Ao publicar notícia, escolha quem publica. A foto aparece só dentro da notícia, não no card da lista. Para trocar a foto, vá em Foto dos usuários, clique em Mudar foto, dê zoom na barrinha, arraste para posicionar e salve.</p>
+  <h2>Endereços diretos</h2><p>/configuracoes abre os quadrados. /configuracoes/blog, /configuracoes/contatos, /configuracoes/oficinas e os outros nomes abrem direto aquela parte.</p>
+  <h2>Sair</h2><p>O botão Sair encerra o acesso neste aparelho. Na próxima vez será preciso entrar de novo com e-mail e senha.</p>
+  </section>`);
+}
+
 async function renderPainel() {
   const session = requireAuth();
   if (!session) return;
@@ -993,7 +1006,7 @@ async function renderPainel() {
         <button class="more-button" type="button" id="logoutButton">Sair</button>
         <div class="painel-grade">
           ${[["📚 Publicações","painel-publicacoes","#a80000"],["📷 Foto dos usuários","painel-fotos","#a80000"],["✏️ Conteúdos do site","painel-conteudos","#a80000"],["🖼️ Exposições","painel-exposicoes","#a80000"],["🎭 Atividades culturais","painel-atividades-culturais","#a80000"],["🎨 Oficinas","painel-oficinas","#a80000"],["📰 Notícias","painel-noticias","#a80000"],["📅 Agendamentos","painel-excursoes","#a80000"],["✉️ Contatos","painel-contatos","#a80000"]].map(([nome,id,cor])=>`<button type="button" class="painel-quadrado" style="background:${cor}" data-painel-ir="${id}"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${{"painel-publicacoes":`<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>`,"painel-fotos":`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>`,"painel-conteudos":`<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>`,"painel-exposicoes":`<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>`,"painel-atividades-culturais":`<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>`,"painel-oficinas":`<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H18c2.2 0 4-1.8 4-4C22 6.5 17.5 2 12 2z"/>`,"painel-noticias":`<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>`,"painel-excursoes":`<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>`,"painel-contatos":`<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>`}[id]}</svg><span>${nome.replace(/^[^ ]+ /,"")}</span></button>`).join("")}
-        </div>
+        </div><button type="button" class="painel-quadrado painel-info" onclick="location.href='/como-uso-a-interface'"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Como uso essa interface?</span></button>
         <div class="panel-section" id="painel-publicacoes">
           <div class="section-header"><h2>Publicações</h2><a class="primary-button publicar-livro-destaque" href="publicar-livro.html">+ Publicar livro</a></div>
           ${publicacoesAtuais().length ? `<div class="panel-list">${publicacoesAtuais().map((livro) => `
@@ -2438,6 +2451,7 @@ else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
 else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
+else if (page === "como-uso") renderComoUso();
 else if (page === "editar-historia") renderEditarHistoria();
 else if (page === "editar-conteudos") renderEditarConteudos();
 else if (page === "editar-popup") renderEditarPopup();
