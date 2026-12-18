@@ -1088,7 +1088,7 @@ async function renderPainel() {
         ${types.map((type) => {
           const items = publicItems(type, initialItems(type));
           return `
-            <div class="panel-section">
+            <div class="panel-section" id="painel-${type}">
               <div class="section-header">
                 <h2>${TYPES[type].label}</h2>
                 <a class="more-button" href="${REGISTER_PAGES[type]}">+ Novo</a>
