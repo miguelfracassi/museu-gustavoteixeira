@@ -973,8 +973,8 @@ function abrirCorteFoto(file, aoSalvar){
     const lado=280/(base*escala);
     const cx=bitmap.width/2 - x/(base*escala), cy=bitmap.height/2 - y/(base*escala);
     const canvas=document.createElement("canvas"); canvas.width=400; canvas.height=400;
-    canvas.getContext("2d").drawImage(bitmap, cx-lado/2, cy-lado/2, lado, lado, 0, 0, 400, 400);
-    fundo.remove(); aoSalvar(canvas.toDataURL("image/jpeg",0.9));
+    const ctx=canvas.getContext("2d"); ctx.beginPath(); ctx.arc(200,200,200,0,Math.PI*2); ctx.clip(); ctx.drawImage(bitmap, cx-lado/2, cy-lado/2, lado, lado, 0, 0, 400, 400);
+    fundo.remove(); aoSalvar(canvas.toDataURL("image/png"));
   };
 }
 
