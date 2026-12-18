@@ -475,16 +475,6 @@ async function renderHome(refreshed = false) {
       <div id="exhibitionCarousel"></div>
     </section>
 
-    <section class="section atalhos-section" aria-labelledby="atalhosTitulo">
-      <h2 id="atalhosTitulo" class="atalhos-titulo">Atalhos Rápidos</h2>
-      <nav class="atalhos-grid" aria-label="Atalhos rápidos">
-        <a class="atalho-card atalho-verde" href="agendar.html">${icon("calendar", 44)}<strong>Agendamento de Visitas</strong><span class="atalho-descricao">Agende a visita do seu grupo ou escola</span></a>
-        <a class="atalho-card atalho-azul" href="contato.html">${icon("message", 44)}<strong>Contato</strong><span class="atalho-descricao">Fale com a equipe do museu</span></a>
-        <a class="atalho-card atalho-laranja" href="historia-do-museu.html">${icon("book", 44)}<strong>Histórias</strong><span class="atalho-descricao">Conheça a história do museu e do patrono</span></a>
-        <a class="atalho-card atalho-vermelho" href="noticias.html">${icon("blog", 44)}<strong>Notícias</strong><span class="atalho-descricao">Novidades e avisos do museu</span></a>
-      </nav>
-    </section>
-
     <section class="section dark-band">
       ${sectionHeader(c.secaoAtividadesEyebrow, c.secaoAtividadesTitulo, "exposicoes/longa-duracao", "secaoAtividadesEyebrow", "secaoAtividadesTitulo")}
       <p class="longa-home-texto" data-conteudo="secaoLongaTexto">${escapeHtml(c.secaoLongaTexto)}</p>
