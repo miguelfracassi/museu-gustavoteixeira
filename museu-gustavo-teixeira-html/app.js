@@ -1019,7 +1019,7 @@ function renderSsoIntroducao(){
   const sess=ssoSession(); if(!sess){location.href="/sso";return}
   const passos=[
     ["Pra que serve o SSO","O SSO é a entrada única da equipe do museu. Com um usuário e uma senha você acessa a visão geral, os agendamentos, os contatos e as atualizações do site, sem precisar de várias senhas."],
-    ["Níveis de segurança","Cada pessoa tem seu nível. O TI vê e faz tudo, incluindo o Danger TI. Os outros usuários gerenciam o conteúdo do museu, mas não mexem nas coisas de TI. Nunca compartilhe sua senha."],
+    ["Níveis de segurança",`<div class="sso-niveis"><div class="sso-nivel"><span class="sso-nivel-icone">👁️</span><span>→ <strong>Nível 1:</strong> só vê. Acompanha agendamentos e contatos, sem alterar nada.</span></div><div class="sso-nivel"><span class="sso-nivel-icone">✏️</span><span>→ <strong>Nível 2:</strong> gerencia o conteúdo do museu, publica e edita, mas não mexe nas coisas de TI.</span></div><div class="sso-nivel"><span class="sso-nivel-icone">🛡️</span><span>→ <strong>Nível 3:</strong> TI. Vê e faz tudo, incluindo o Danger TI e as atualizações do site.</span></div></div>`],
     ["Visão geral","Na visão geral você vê o resumo: quantos agendamentos chegaram, quantos contatos faltam responder e a última atualização do site."],
     ["Solicitações","Precisa de uma mudança no site? Crie uma solicitação dizendo pra quando é, qual é a atualização e se é pra retirar algo. O TI recebe e faz."],
     ["Pronto pra começar","Use o menu do lado para navegar. No celular, toque no hambúrguer. Bom trabalho!"]
