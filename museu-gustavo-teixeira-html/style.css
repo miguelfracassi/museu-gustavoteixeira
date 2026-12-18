@@ -1310,3 +1310,5 @@ img.popup-media { background: transparent; }
 
 .carregando{width:44px;height:44px;margin:80px auto;border:5px solid #eee;border-top-color:#a80000;border-radius:50%;animation:carregandoGira .8s linear infinite}@keyframes carregandoGira{to{transform:rotate(360deg)}}
 
+
+.explore-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:16px 0 24px}.explore-card{background:#fff;color:#111;padding:24px;text-decoration:none;display:flex;flex-direction:column;gap:8px}.explore-card strong{font-size:1.25rem}.explore-card:hover{opacity:.85}
