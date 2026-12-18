@@ -1086,7 +1086,7 @@ async function renderPainel() {
     document.querySelectorAll("[data-autor-foto]").forEach((input) => {
       input.onchange = async () => {
         const file = input.files[0]; if (!file) return;
-        const dataUrl = await fileToDataUrl(file);
+        const bitmap = await createImageBitmap(file); const lado = Math.min(bitmap.width, bitmap.height); const canvas = document.createElement("canvas"); canvas.width = 400; canvas.height = 400; canvas.getContext("2d").drawImage(bitmap, (bitmap.width-lado)/2, (bitmap.height-lado)/2, lado, lado, 0, 0, 400, 400); const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
         const mapa = autoresAtuais(); mapa[input.dataset.autorFoto] = dataUrl;
         await salvarAutores(session, mapa); draw();
       };
