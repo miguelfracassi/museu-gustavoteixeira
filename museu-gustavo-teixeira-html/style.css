@@ -1312,3 +1312,8 @@ img.popup-media { background: transparent; }
 
 
 .explore-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:16px 0 24px}.explore-card{background:#fff;color:#111;padding:24px;text-decoration:none;display:flex;flex-direction:column;gap:8px}.explore-card strong{font-size:1.25rem}.explore-card:hover{opacity:.85}
+
+/* Vermelho institucional nos blocos */
+.dark-band{background:#d90416!important;color:#fff}
+.dark-band h2,.dark-band p,.dark-band .eyebrow{color:#fff!important}
+.site-footer{border-top:6px solid #d90416}
