@@ -53,6 +53,10 @@
     {
       "source": "/acervo-e-colecoes",
       "destination": "/acervo-e-colecoes.html"
+    },
+    {
+      "source": "/acesso/painel",
+      "destination": "/acesso/painel.html"
     }
   ],
   "headers": [
