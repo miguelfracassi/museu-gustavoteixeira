@@ -1536,6 +1536,7 @@ async function renderPainel() {
       <p class="blog-popup-texto">“${escapeHtml(item.title)}” sai do site e não dá pra desfazer. Pra confirmar, segure o botão vermelho até ele encher.</p>
       <p class="blog-popup-erro" role="alert" hidden></p>
       <div class="blog-popup-botoes">
+        <button type="button" class="more-button" data-popup-cancelar>Cancelar</button>
         <button type="button" class="blog-btn-segurar" data-segurar-excluir>
           <span class="blog-segurar-preenchimento"></span>
           <span class="blog-segurar-rotulo">Segure pra excluir</span>
