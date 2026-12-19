@@ -751,7 +751,7 @@ function renderForm(type) {
             </div>
           </div>
           <label id="otherAuthorWrap" hidden>Nome de quem publica<input id="otherAuthor" placeholder="Digite o nome" /></label><label>Tag<select id="newsTag"><option value="museu">Museu</option><option value="cultura">Cultura</option></select></label>` : ""}
-        <button class="primary-button submit-button" type="submit" id="submitButton">${isNews ? "Publicar notícia" : "Cadastrar"} ${icon("arrow", 17)}</button>
+        <button class="primary-button submit-button" type="submit" id="submitButton"><span class="btn-progress" aria-hidden="true"></span><span class="btn-label">${isNews ? "Publicar notícia" : "Cadastrar"} ${icon("arrow", 17)}</span></button>
         <p class="form-status" id="formStatus" role="status" hidden></p>
       </form>
     </section>`);
@@ -825,10 +825,41 @@ function renderForm(type) {
     event.preventDefault();
     const status = document.getElementById("formStatus");
     const submit = document.getElementById("submitButton");
+    const rotuloOriginal = submit.querySelector(".btn-label").innerHTML;
+    const restaurarBotao = () => {
+      submit.classList.remove("is-progress");
+      submit.querySelector(".btn-progress").style.width = "0%";
+      submit.querySelector(".btn-label").innerHTML = rotuloOriginal;
+      submit.disabled = false;
+    };
+    if (isNews) {
+      const autorEscolhido = author === "Outro" ? document.getElementById("otherAuthor").value.trim() : author;
+      if (!autorEscolhido) {
+        status.hidden = false;
+        status.textContent = "Selecione quem está publicando a notícia.";
+        return;
+      }
+    }
     status.hidden = false;
-    status.textContent = "Salvando…";
+    status.textContent = isNews ? "Publicando…" : "Salvando…";
     submit.disabled = true;
     try {
+      if (isNews) {
+        // Botão vira progresso: enche em 5 segundos e só então publica
+        submit.classList.add("is-progress");
+        const barra = submit.querySelector(".btn-progress");
+        const rotulo = submit.querySelector(".btn-label");
+        const inicio = performance.now();
+        await new Promise((resolve) => {
+          const passo = (agora) => {
+            const pct = Math.min(100, Math.round(((agora - inicio) / 5000) * 100));
+            barra.style.width = `${pct}%`;
+            rotulo.textContent = `Publicando… ${pct}%`;
+            if (pct < 100) requestAnimationFrame(passo); else resolve();
+          };
+          requestAnimationFrame(passo);
+        });
+      }
       const imageUrl = await fileToDataUrl(document.getElementById("imageFile").files[0]);
       const photoFiles = isNews ? [...document.getElementById("photoFiles").files] : [];
       const photos = isNews ? await Promise.all(photoFiles.map(fileToDataUrl)) : [];
@@ -856,6 +887,12 @@ function renderForm(type) {
       const data = response ? await response.json().catch(() => ({})) : {};
 
       if (response?.ok) {
+        if (isNews) {
+          submit.querySelector(".btn-label").textContent = "Publicado!";
+          status.textContent = "Notícia publicada.";
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          restaurarBotao();
+        }
         window.location.href = `${TYPES[type].detail}?slug=${encodeURIComponent(data.item?.slug || item.slug)}`;
         return;
       }
@@ -867,13 +904,19 @@ function renderForm(type) {
         }).catch(() => null);
         if (!verify?.ok) throw new Error("Sessão expirada ou login não configurado na Vercel. Entre novamente pela área do funcionário.");
         clearDeleted(type, item.slug); saveLocalItem(type, item);
+        if (isNews) {
+          submit.querySelector(".btn-label").textContent = "Publicado!";
+          status.textContent = "Notícia publicada.";
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          restaurarBotao();
+        }
         window.location.href = `${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}`;
         return;
       }
       throw new Error(data.error || "Não foi possível salvar.");
     } catch (error) {
       status.textContent = error.message || "Não foi possível salvar.";
-      submit.disabled = false;
+      restaurarBotao();
     }
   });
 }
