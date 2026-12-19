@@ -1357,10 +1357,10 @@ async function renderPainel() {
               <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(item.slug)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
               <div class="blog-mais-menu" role="menu" hidden>
                 ${podeEditarNoticia ? `
-                <button type="button" role="menuitem" data-blog-opcao="publicador" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">👤</span> Mudar Publicador</button>
-                <button type="button" role="menuitem" data-blog-opcao="imagem" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">🖼️</span> Mudar Imagem</button>
-                <button type="button" role="menuitem" data-blog-opcao="categoria" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">🏷️</span> Mudar Categoria</button>` : ""}
-                ${podeExcluirNoticia ? `<button type="button" role="menuitem" class="blog-mais-excluir" data-blog-opcao="excluir" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">🗑️</span> Excluir</button>` : ""}
+                <button type="button" role="menuitem" data-blog-opcao="publicador" data-blog-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span> Mudar Publicador</button>
+                <button type="button" role="menuitem" data-blog-opcao="imagem" data-blog-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span> Mudar Imagem</button>
+                <button type="button" role="menuitem" data-blog-opcao="categoria" data-blog-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4Z"/><circle cx="7" cy="7" r="1.4"/></svg></span> Mudar Categoria</button>` : ""}
+                ${podeExcluirNoticia ? `<button type="button" role="menuitem" class="blog-mais-excluir" data-blog-opcao="excluir" data-blog-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span> Excluir</button>` : ""}
               </div>
             </div>` : ""}
           </div>` : ""}
@@ -1512,7 +1512,7 @@ async function renderPainel() {
       <form>
         <p class="blog-popup-texto">Em qual categoria “${escapeHtml(item.title)}” fica no blog?</p>
         <div class="blog-opcoes">
-          ${[["museu", "🏛️", "Museu"], ["cultura", "🎭", "Cultura"]].map(([valor, emoji, rotulo]) => `
+          ${[["museu", "", "Museu"], ["cultura", "", "Cultura"]].map(([valor, emoji, rotulo]) => `
             <button type="button" class="blog-opcao${escolhida === valor ? " selecionada" : ""}" data-categoria-opcao="${valor}">
               <span aria-hidden="true">${emoji}</span> ${rotulo}
             </button>`).join("")}
@@ -1539,7 +1539,7 @@ async function renderPainel() {
         <button type="button" class="more-button" data-popup-cancelar>Cancelar</button>
         <button type="button" class="blog-btn-segurar" data-segurar-excluir>
           <span class="blog-segurar-preenchimento"></span>
-          <span class="blog-segurar-rotulo">🗑️ Segure para excluir</span>
+          <span class="blog-segurar-rotulo">Segure para excluir</span>
         </button>
       </div>`);
     fundo.querySelector("[data-popup-cancelar]").onclick = fechar;
@@ -1555,7 +1555,7 @@ async function renderPainel() {
       inicio = 0;
       cancelAnimationFrame(quadro);
       preenchimento.style.width = "0%";
-      rotulo.textContent = "🗑️ Segure para excluir";
+      rotulo.textContent = "Segure para excluir";
     };
     const excluir = async () => {
       excluindo = true;
