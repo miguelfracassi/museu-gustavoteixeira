@@ -28,10 +28,35 @@ function saoPauloNow() {
   return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
 }
 
-function scheduleFor(day) {
+const DIAS_FECHADOS = new Set(["2027-01-01", "2027-12-24", "2027-12-25"]);
+
+function eFeriado(date) {
+  const mes = date.getMonth() + 1;
+  const dia = date.getDate();
+  const fixos = ["1-1", "4-21", "5-1", "9-7", "10-12", "11-2", "11-15", "11-20", "12-25"];
+  if (fixos.includes(`${mes}-${dia}`)) return true;
+  // Sexta-feira Santa e Corpus Christi, a partir da Páscoa do ano
+  const ano = date.getFullYear();
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const pascoa = new Date(ano, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+  const sextaSanta = new Date(pascoa); sextaSanta.setDate(pascoa.getDate() - 2);
+  const corpusChristi = new Date(pascoa); corpusChristi.setDate(pascoa.getDate() + 60);
+  const mesmoDia = (x) => x.getMonth() === date.getMonth() && x.getDate() === date.getDate();
+  return mesmoDia(sextaSanta) || mesmoDia(corpusChristi);
+}
+
+function scheduleForDate(date) {
+  const chave = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  if (DIAS_FECHADOS.has(chave)) return null;
+  const day = date.getDay();
   if (day === 1) return null;
-  if (day >= 2 && day <= 5) return { open: 9, close: 17 };
-  return { open: 9, close: 13 };
+  if (day === 0 || day === 6 || eFeriado(date)) return { open: 9, close: 13 };
+  return { open: 9, close: 17 };
 }
 
 function durationText(ms) {
@@ -49,14 +74,14 @@ function durationText(ms) {
 
 function museumStatus(now = saoPauloNow()) {
   const at = (base, hour) => { const date = new Date(base); date.setHours(hour, 0, 0, 0); return date; };
-  const today = scheduleFor(now.getDay());
+  const today = scheduleForDate(now);
   if (today && now >= at(now, today.open) && now < at(now, today.close)) {
     return { open: true, label: "Aberto Agora", detail: `Fecha em ${durationText(at(now, today.close) - now)}` };
   }
   for (let offset = 0; offset < 8; offset += 1) {
     const candidate = new Date(now);
     candidate.setDate(now.getDate() + offset);
-    const schedule = scheduleFor(candidate.getDay());
+    const schedule = scheduleForDate(candidate);
     if (!schedule) continue;
     const opening = at(candidate, schedule.open);
     if (opening > now) return { open: false, label: "Fechado Agora", detail: `Abre em ${durationText(opening - now)}` };
@@ -269,6 +294,7 @@ function chrome(content) {
             <span>Terça a sexta: 9h às 17h</span>
             <span>Sábados, domingos e feriados: 9h às 13h</span>
             <span>Segunda: fechado</span>
+            <span>Fechado em 01/01/2027, 24/12/2027 e 25/12/2027</span>
             <span class="status-detail" id="statusDetail">${status.detail || ""}</span>
           </div>
         </div>

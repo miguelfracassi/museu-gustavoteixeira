@@ -178,11 +178,12 @@ function renderAgendar() {
       const weekday = new Date(2027, currentMonth, day).getDay();
       const count = booked[date] || 0;
       const monday = weekday === 1;
+      const fechadoEspecial = ["2027-01-01", "2027-12-24", "2027-12-25"].includes(date);
       const full = count >= 2;
-      const disabled = monday || full;
-      html += `<button type="button" class="calendar-day ${selectedDate === date ? "selected" : ""}" data-date="${date}" ${disabled ? "disabled" : ""} title="${monday ? "Segunda-feira: museu fechado" : full ? "Dia lotado: duas excursões agendadas" : `${2 - count} vaga(s) neste dia`}">
+      const disabled = monday || fechadoEspecial || full;
+      html += `<button type="button" class="calendar-day ${selectedDate === date ? "selected" : ""}" data-date="${date}" ${disabled ? "disabled" : ""} title="${monday ? "Segunda-feira: museu fechado" : fechadoEspecial ? "Museu fechado nesse dia" : full ? "Dia lotado: duas excursões agendadas" : `${2 - count} vaga(s) neste dia`}">
         <strong>${day}</strong>
-        <small>${monday ? "fechado" : full ? "lotado" : `${count}/2`}</small>
+        <small>${monday || fechadoEspecial ? "fechado" : full ? "lotado" : `${count}/2`}</small>
       </button>`;
     }
     grid.innerHTML = html;
