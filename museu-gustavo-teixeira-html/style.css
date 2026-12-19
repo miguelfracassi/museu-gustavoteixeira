@@ -1623,3 +1623,6 @@ button.rep-bloco:active{transform:scale(.985)}
 
 /* Categoria com ícone preto no menu Mais */
 .blog-mais-menu button[data-blog-opcao="categoria"] .blog-mais-icone{display:inline-grid;place-items:center;width:auto;height:auto;background:none!important;color:#000!important}
+
+/* Ícone de categoria preto */
+.blog-mais-menu button[data-blog-opcao="categoria"] .blog-mais-icone{display:inline-grid;place-items:center;width:auto;height:auto;background:none!important;color:#111!important}
