@@ -28,7 +28,9 @@ function saoPauloNow() {
   return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
 }
 
-const DIAS_FECHADOS = new Set(["2027-01-01", "2027-12-24", "2027-12-25"]);
+const DIAS_FECHADOS = new Set(["2026-12-25", "2027-01-01", "2027-12-24", "2027-12-25"]);
+// Fim de ano 2026/2027: esses dias abrem só das 9h às 13h
+const HORARIO_ESPECIAL = { "2026-12-24": { open: 9, close: 13 }, "2026-12-31": { open: 9, close: 13 } };
 
 function eFeriado(date) {
   const mes = date.getMonth() + 1;
@@ -53,6 +55,7 @@ function eFeriado(date) {
 function scheduleForDate(date) {
   const chave = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   if (DIAS_FECHADOS.has(chave)) return null;
+  if (HORARIO_ESPECIAL[chave]) return HORARIO_ESPECIAL[chave];
   const day = date.getDay();
   if (day === 1) return null;
   if (day === 0 || day === 6 || eFeriado(date)) return { open: 9, close: 13 };
@@ -411,7 +414,8 @@ function chrome(content) {
             <span>Terça a sexta: 9h às 17h</span>
             <span>Sábados, domingos e feriados: 9h às 13h</span>
             <span>Segunda: fechado</span>
-            <span>Fechado em 01/01/2027, 24/12/2027 e 25/12/2027</span>
+            <span>Fechado em 25/12/2026, 01/01/2027, 24/12/2027 e 25/12/2027</span>
+            <a class="status-fimdeano" href="/fimdeano">Horários de fim de ano</a>
             <span class="status-detail" id="statusDetail">${status.detail || ""}</span>
           </div>
         </div>
@@ -3042,6 +3046,43 @@ function renderFerias() {
 }
 
 
+
+function renderFimDeAno() {
+  const dia = (data, semana, horario, fechado) => `
+    <li class="fimdeano-dia${fechado ? " fechado" : ""}">
+      <span class="fimdeano-data">${data} <small>(${semana})</small></span>
+      <span class="fimdeano-horario">${horario}</span>
+    </li>`;
+  chrome(`
+    <section class="page-shell fimdeano">
+      <span class="eyebrow">Festividades</span>
+      <h1>Horários de fim de ano</h1>
+      <p class="page-intro">Confira os horários de atendimento do Museu Municipal Gustavo Teixeira durante as festividades de Natal e Ano-Novo.</p>
+      <div class="fimdeano-grade">
+        <div class="fimdeano-card">
+          <h2>Natal</h2>
+          <ul>
+            ${dia("24 de dezembro", "quinta-feira", "9h às 13h")}
+            ${dia("25 de dezembro", "sexta-feira", "Fechado", true)}
+            ${dia("26 de dezembro", "sábado", "9h às 13h")}
+            ${dia("27 de dezembro", "domingo", "9h às 13h")}
+          </ul>
+        </div>
+        <div class="fimdeano-card">
+          <h2>Ano-Novo</h2>
+          <ul>
+            ${dia("31 de dezembro", "quinta-feira", "9h às 13h")}
+            ${dia("1º de janeiro", "sexta-feira", "Fechado", true)}
+            ${dia("2 de janeiro", "sábado", "9h às 13h")}
+            ${dia("3 de janeiro", "domingo", "9h às 13h")}
+          </ul>
+        </div>
+      </div>
+      <p class="fimdeano-nota">Nos demais dias, o museu funciona no horário normal: terça a sexta, das 9h às 17h; sábados, domingos e feriados, das 9h às 13h; segunda-feira, fechado. A entrada é gratuita.</p>
+      <p class="fimdeano-nota">Rua Joaquim Teixeira de Toledo, 524 – Centro, São Pedro/SP · WhatsApp (19) 3481-9205</p>
+    </section>`);
+}
+
 function renderAcervoColecoes(){
   chrome(`<section class="page-shell"><span class="eyebrow">Explore o Museu</span><h1>Acervo e Coleções</h1><p class="page-intro">O acervo do Museu Municipal Gustavo Teixeira guarda peças, documentos e fotografias que contam a história de São Pedro e do patrono Gustavo Teixeira. Em breve, as coleções estarão aqui, item por item.</p></section>`);
 }
@@ -3074,6 +3115,7 @@ else if (page === "publicacoes") renderPublicacoes();
 else if (page === "livro") renderLivro();
 else if (page === "editar-publicacao") renderEditarPublicacao();
 else if (page === "ferias-no-museu") renderFerias();
+else if (page === "fimdeano") renderFimDeAno();
 
 function renderAdministrarCookies() {
   document.body.insertAdjacentHTML("beforeend", `
