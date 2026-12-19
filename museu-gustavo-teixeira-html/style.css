@@ -1317,3 +1317,8 @@ img.popup-media { background: transparent; }
 .dark-band{background:#d90416!important;color:#fff}
 .dark-band h2,.dark-band p,.dark-band .eyebrow{color:#fff!important}
 .site-footer{border-top:6px solid #d90416}
+
+/* Dourado D9A631 nos blocos */
+.dark-band{background:#D9A631!important;color:#111}
+.dark-band h2,.dark-band p,.dark-band .eyebrow{color:#111!important}
+.site-footer{border-top:6px solid #D9A631}
