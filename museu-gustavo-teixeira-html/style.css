@@ -1344,3 +1344,18 @@ img.popup-media { background: transparent; }
 .news-search #newsSearchClose{flex-basis:0;width:0;opacity:0;pointer-events:none;transition:width .3s,opacity .2s}
 .news-search.open #newsSearchClose{flex-basis:32px;width:32px;opacity:1;pointer-events:auto}
 .news-search input::-webkit-search-cancel-button{display:none}
+
+/* Menu que nasce do botão: cresce de onde clicou */
+.nav-dropdown{transform-origin:50% 0;transform:translate(-50%,-4px) scale(.55);border-radius:22px;transition:opacity .24s ease,transform .38s cubic-bezier(.22,1.36,.36,1),border-radius .38s ease,visibility .38s}
+.nav-stories:hover .nav-dropdown,.nav-stories.open .nav-dropdown,.nav-stories:focus-within .nav-dropdown{transform:translate(-50%,0) scale(1);border-radius:8px}
+.nav-extra-dropdown{transform-origin:100% 0;transform:translate(0,-4px) scale(.55)}
+.nav-extra:hover .nav-extra-dropdown,.nav-extra.open .nav-extra-dropdown,.nav-extra:focus-within .nav-extra-dropdown{transform:translate(0,0) scale(1)}
+.status-dropdown{transform-origin:100% 0;transform:translateY(-4px) scale(.55);border-radius:22px;transition:opacity .24s ease,transform .38s cubic-bezier(.22,1.36,.36,1),border-radius .38s ease,visibility .38s}
+.status-wrap:hover .status-dropdown,.status-wrap.open .status-dropdown,.status-wrap:focus-within .status-dropdown{transform:translateY(0) scale(1);border-radius:6px}
+.menu-overlay{transform-origin:calc(100% - 52px) 42px;transform:scale(.6);border-radius:36px;transition:opacity .3s ease,transform .45s cubic-bezier(.22,1.25,.36,1),border-radius .45s ease,visibility .45s}
+.menu-overlay.open{transform:scale(1);border-radius:0}
+.menu-submenu{transform-origin:50% 0;transform:translateY(-10px) scale(.6)}
+.menu-stories:hover .menu-submenu,.menu-stories.expanded .menu-submenu{transform:translateY(0) scale(1)}
+@keyframes nasceDoBotao{from{opacity:0;transform:translateY(-6px) scale(.55)}to{opacity:1;transform:translateY(0) scale(1)}}
+.news-filters-box[open] .news-filters{transform-origin:0 0;animation:nasceDoBotao .38s cubic-bezier(.22,1.36,.36,1)}
+@media (prefers-reduced-motion:reduce){.nav-dropdown,.status-dropdown,.menu-overlay,.menu-submenu{transition:none}.news-filters-box[open] .news-filters{animation:none}}
