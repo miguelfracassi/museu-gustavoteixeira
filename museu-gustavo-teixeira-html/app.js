@@ -1453,8 +1453,7 @@ async function renderPainel() {
     let escolhido = conhecido ? atual : "Outro";
     const { fundo, fechar } = abrirPopupBlog("Mudar publicador", `
       <form>
-        <p class="blog-popup-texto">Quem aparece como publicador de “${escapeHtml(item.title)}”?</p>
-        <div class="blog-opcoes">
+          <div class="blog-opcoes">
           ${["Luiz Fernando", "Miguel Fracassi", "Outro"].map((nome) => `
             <button type="button" class="blog-opcao${escolhido === nome ? " selecionada" : ""}" data-autor-opcao="${nome}">
               ${nome !== "Outro" && fotoAutor(nome) ? `<img class="author-photo" src="${escapeHtml(fotoAutor(nome))}" alt="" />` : `<span class="blog-avatar">${nome.charAt(0)}</span>`}
@@ -1532,15 +1531,14 @@ async function renderPainel() {
   }
 
   function popupExcluir(item) {
-    const { fundo, fechar } = abrirPopupBlog("Excluir publicação", `
+    const { fundo, fechar } = abrirPopupBlog("Excluir Postagem", `
       <p class="blog-popup-texto grande">Você deseja excluir essa publicação?</p>
       <p class="blog-popup-texto">“${escapeHtml(item.title)}” sai do site e não dá pra desfazer. Pra confirmar, segure o botão vermelho até ele encher.</p>
       <p class="blog-popup-erro" role="alert" hidden></p>
       <div class="blog-popup-botoes">
-        <button type="button" class="more-button" data-popup-cancelar>Cancelar</button>
         <button type="button" class="blog-btn-segurar" data-segurar-excluir>
           <span class="blog-segurar-preenchimento"></span>
-          <span class="blog-segurar-rotulo">Segure para excluir</span>
+          <span class="blog-segurar-rotulo">Segure pra excluir</span>
         </button>
       </div>`);
     fundo.querySelector("[data-popup-cancelar]").onclick = fechar;
@@ -1556,7 +1554,7 @@ async function renderPainel() {
       inicio = 0;
       cancelAnimationFrame(quadro);
       preenchimento.style.width = "0%";
-      rotulo.textContent = "Segure para excluir";
+      rotulo.textContent = "Segure pra excluir";
     };
     const excluir = async () => {
       excluindo = true;
