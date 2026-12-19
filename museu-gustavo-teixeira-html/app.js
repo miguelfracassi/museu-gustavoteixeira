@@ -579,21 +579,19 @@ async function renderList(type, refreshed = false) {
   const [titleKey, introKey] = LIST_INFO[type];
   const c = conteudosAtuais();
   const items = publicItems(type, initialItems(type));
-  const filtros = type === "noticias" ? `<div class="news-filters"><input id="newsSearch" type="search" placeholder="Pesquisar notícia" /><select id="newsTagFilter"><option value="todas">Todas</option><option value="cultura">Cultura</option><option value="museu">Museu</option></select><select id="newsOrder"><option value="novas">Mais novas</option><option value="antigas">Mais antigas</option></select><input id="newsDate" type="date" aria-label="Filtrar por data" /><button type="button" class="primary-button" id="newsSearchButton">Pesquisar</button></div><div id="newsGrid">${grid(type, items)}</div>` : grid(type, items);
+  const filtros = type === "noticias" ? `<details class="news-filters-box"><summary>Filtros</summary><div class="news-filters"><select id="newsTagFilter"><option value="todas">Todas</option><option value="cultura">Cultura</option><option value="museu">Museu</option></select><select id="newsOrder"><option value="novas">Mais novas</option><option value="antigas">Mais antigas</option></select><label>Data inicial<input id="newsDateStart" type="date" /></label><label>Data final<input id="newsDateEnd" type="date" /></label></div></details><div id="newsGrid">${grid(type, items)}</div>` : grid(type, items);
   chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1 data-conteudo="${titleKey}">${escapeHtml(c[titleKey])}</h1><p class="page-intro" data-conteudo="${introKey}">${escapeHtml(c[introKey])}</p>${filtros}</section>`);
   if (type === "noticias") {
     const aplicar = () => {
-      const q = document.getElementById("newsSearch").value.trim().toLowerCase();
       const tag = document.getElementById("newsTagFilter").value;
       const ordem = document.getElementById("newsOrder").value;
-      const data = document.getElementById("newsDate").value;
-      let lista = items.filter((i) => (tag === "todas" || (i.duration_text || "museu") === tag) && (!q || (i.title + " " + (i.description || "")).toLowerCase().includes(q)) && (!data || (i.created_at || "").slice(0, 10) === data));
+      const ini = document.getElementById("newsDateStart").value;
+      const fim = document.getElementById("newsDateEnd").value;
+      let lista = items.filter((i) => (tag === "todas" || (i.duration_text || "museu") === tag) && (!ini || (i.created_at || "").slice(0, 10) >= ini) && (!fim || (i.created_at || "").slice(0, 10) <= fim));
       lista.sort((a, b) => ordem === "novas" ? String(b.created_at || "").localeCompare(String(a.created_at || "")) : String(a.created_at || "").localeCompare(String(b.created_at || "")));
       document.getElementById("newsGrid").innerHTML = grid(type, lista);
     };
-    document.getElementById("newsSearchButton").onclick = aplicar;
-    ["newsTagFilter", "newsOrder", "newsDate"].forEach((id) => document.getElementById(id).onchange = aplicar);
-    document.getElementById("newsSearch").oninput = aplicar;
+    ["newsTagFilter", "newsOrder", "newsDateStart", "newsDateEnd"].forEach((id) => document.getElementById(id).onchange = aplicar);
   }
   if (!refreshed) {
     const remote = publicItems(type, await fetchItems(type));

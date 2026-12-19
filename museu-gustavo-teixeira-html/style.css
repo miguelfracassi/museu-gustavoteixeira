@@ -1330,3 +1330,5 @@ img.popup-media { background: transparent; }
 .menu-hours strong.is-closed{color:#ff5964!important}
 
 .news-filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.news-filters input,.news-filters select{padding:10px;border:1px solid #ccc;border-radius:8px}
+
+.news-filters-box{margin:12px 0;border:1px solid #e5e5e5;border-radius:10px;padding:10px 14px;background:#fafafa}.news-filters-box summary{cursor:pointer;font-weight:600;font-size:.95rem}.news-filters{margin:10px 0 4px}
