@@ -1617,3 +1617,6 @@ button.rep-bloco:active{transform:scale(.985)}
 .blog-mais-menu button{font-family:"Rawline",Arial,Helvetica,sans-serif!important;font-weight:600!important;font-size:15px;letter-spacing:.01em}
 
 .blog-mais-menu .blog-mais-excluir{border-top:0!important;margin-top:0}
+
+/* Lixeira vermelha no Excluir */
+.blog-mais-menu .blog-mais-excluir .blog-mais-icone{display:inline-grid;place-items:center;width:auto;height:auto;background:none!important;color:#c8102e!important}
