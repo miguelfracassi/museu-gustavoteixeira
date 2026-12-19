@@ -1614,4 +1614,4 @@ button.rep-bloco:active{transform:scale(.985)}
 .blog-mais-menu .blog-mais-excluir:hover{background:#fff5f6}
 
 /* Menu Mais na mesma fonte do site, sem grifado */
-.blog-mais-menu button{font-family:"Rawline",Arial,Helvetica,sans-serif;font-weight:400;letter-spacing:0}
+.blog-mais-menu button{font-family:"Rawline",Arial,Helvetica,sans-serif;font-weight:600;letter-spacing:.01em}
