@@ -57,6 +57,22 @@
     {
       "source": "/acesso/painel",
       "destination": "/acesso/painel.html"
+    },
+    {
+      "source": "/rep",
+      "destination": "/rep/index.html"
+    },
+    {
+      "source": "/rep/join",
+      "destination": "/rep/join.html"
+    },
+    {
+      "source": "/sso/rep/registros",
+      "destination": "/sso/rep/registros.html"
+    },
+    {
+      "source": "/sso/rep/configurar",
+      "destination": "/sso/rep/configurar.html"
     }
   ],
   "headers": [
@@ -89,6 +105,33 @@
     },
     {
       "source": "/acesso/painel",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/rep",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/rep/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/sso/rep/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",

@@ -11,7 +11,7 @@ const TABLES = {
 
 // Registros reservados guardados na tabela noticias (nunca são notícia).
 const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira", "exposicao-longa-duracao"];
-const SLUGS_PROIBIDOS = [SENHAS_SLUG, ACESSOS_SLUG];
+const SLUGS_PROIBIDOS = [SENHAS_SLUG, ACESSOS_SLUG, "rep-config", "rep-registros"];
 // Slug reservado -> permissão de gerenciar / de só criar (lista inteira num
 // registro só; criar é conferido comparando com a lista atual no servidor).
 const SLUG_LISTA = {

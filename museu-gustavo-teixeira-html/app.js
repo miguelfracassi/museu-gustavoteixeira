@@ -1277,7 +1277,8 @@ async function renderSso(){
     return;
   }
   const sess=ssoSession(); if(!sess){location.href="/sso";return}
-  const menu=`<aside class="sso-menu"><div class="sso-menu-topo"><strong>SSO</strong><button type="button" id="ssoHamburguer" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button></div><div class="sso-menu-links" id="ssoMenuLinks"><span>${escapeHtml(sess.nome)}${sess.role==="ti"?" · TI":""}</span><a href="/sso/visao-geral">Visão geral</a><a href="/configuracoes/excursoes">Agendamentos</a><a href="/configuracoes/contatos">Solicitação de contato</a><a href="/configuracoes/blog">Blog</a><a href="/configuracoes/publicacoes">Publicações</a><a href="/configuracoes">Painel de funcionários</a><a href="/password-reset">Mudar senha</a>${sess.role==="ti"?'<a href="/danger-ti">Danger TI</a>':""}<button type="button" id="ssoSair">Sair</button></div></aside>`;
+  const menu=`<aside class="sso-menu"><div class="sso-menu-topo"><strong>SSO</strong><button type="button" id="ssoHamburguer" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button></div><div class="sso-menu-links" id="ssoMenuLinks"><span>${escapeHtml(sess.nome)}${sess.role==="ti"?" · TI":""}</span><a href="/sso/visao-geral">Visão geral</a><a href="/configuracoes/excursoes">Agendamentos</a><a href="/configuracoes/contatos">Solicitação de contato</a><a href="/configuracoes/blog">Blog</a><a href="/configuracoes/publicacoes">Publicações</a><a href="/configuracoes">Painel de funcionários</a><a href="/password-reset">Mudar senha</a>${sess.role==="ti"?'<a href="/sso/rep/registros">REP · Registros</a><a href="/sso/rep/configurar">REP · Configurar</a><a href="/danger-ti">Danger TI</a>':""}<button type="button" id="ssoSair">Sair</button></div></aside>`;
+  if(path.startsWith("/sso/rep/")){renderSsoRep(sess,path,menu);return}
   const ag=initialItems("excursoes").length, ct=initialItems("contatos").length;
   let corpo="";
   if(path.includes("update-ti")) corpo=`<h1>Atualizações do Site</h1><p>Última atualização do site, com texto, horário e quem publicou.</p><div class="panel-item"><div><strong>Versão 1.28.2</strong><span>17/12/2026 · Publicado por Miguel Fracassi</span></div></div>`;
@@ -3584,6 +3585,346 @@ function renderAcervoColecoes(){
   chrome(`<section class="page-shell"><span class="eyebrow">Explore o Museu</span><h1>Acervo e Coleções</h1><p class="page-intro">O acervo do Museu Municipal Gustavo Teixeira guarda peças, documentos e fotografias que contam a história de São Pedro e do patrono Gustavo Teixeira. Em breve, as coleções estarão aqui, item por item.</p></section>`);
 }
 
+
+/* REP: registro de ponto com código + foto do rosto */
+const REP_TOKEN_KEY = "museu-rep-token";
+async function repApi(corpo) {
+  const r = await fetch("/api/rep", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : {};
+  if (!r || !r.ok) throw new Error(d.error || "Não foi possível falar com o servidor. Tente de novo.");
+  return d;
+}
+function repRelogio(el) {
+  const tick = () => { el.textContent = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour12: false }); };
+  tick();
+  return setInterval(tick, 1000);
+}
+
+function renderRep() {
+  if (localStorage.getItem(REP_TOKEN_KEY)) { location.replace("/rep/join"); return; }
+  chrome(`<section class="page-shell rep-shell">
+    <div class="rep-card">
+      <span class="eyebrow">REP · Registro de ponto</span>
+      <h1>Olá! Para continuar, coloque seu código que você recebeu via E-mail</h1>
+      <div class="rep-codigo" id="repCodigo">
+        ${[0,1,2,3].map((i) => `<input inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Dígito ${i + 1} do código" data-rep-digito="${i}" />`).join("")}
+      </div>
+      <p class="rep-erro" id="repErro" role="alert" hidden></p>
+      <button type="button" class="primary-button rep-entrar" id="repEntrar" disabled>Continuar</button>
+      <p class="rep-nota">Depois de entrar, este aparelho lembra de você e não pede o código de novo.</p>
+    </div>
+  </section>`);
+  const inputs = [...document.querySelectorAll("[data-rep-digito]")];
+  const erro = document.getElementById("repErro");
+  const entrar = document.getElementById("repEntrar");
+  const codigo = () => inputs.map((i) => i.value).join("");
+  const atualizar = () => { entrar.disabled = codigo().length !== 4; };
+  inputs.forEach((input, i) => {
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "").slice(-1);
+      erro.hidden = true;
+      if (input.value && i < 3) inputs[i + 1].focus();
+      atualizar();
+      if (codigo().length === 4) entrar.click();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !input.value && i > 0) { inputs[i - 1].focus(); inputs[i - 1].value = ""; atualizar(); }
+      if (e.key === "Enter" && codigo().length === 4) entrar.click();
+    });
+    input.addEventListener("paste", (e) => {
+      e.preventDefault();
+      const digitos = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 4);
+      digitos.split("").forEach((d, j) => { inputs[j].value = d; });
+      inputs[Math.min(digitos.length, 3)].focus();
+      atualizar();
+      if (digitos.length === 4) entrar.click();
+    });
+  });
+  inputs[0].focus();
+  entrar.onclick = async () => {
+    entrar.disabled = true;
+    entrar.textContent = "Entrando…";
+    try {
+      const d = await repApi({ acao: "entrar", codigo: codigo() });
+      localStorage.setItem(REP_TOKEN_KEY, d.token);
+      location.href = "/rep/join";
+    } catch (e) {
+      erro.textContent = e.message;
+      erro.hidden = false;
+      document.getElementById("repCodigo").classList.remove("rep-tremer");
+      void document.getElementById("repCodigo").offsetWidth;
+      document.getElementById("repCodigo").classList.add("rep-tremer");
+      inputs.forEach((i) => { i.value = ""; });
+      inputs[0].focus();
+      entrar.textContent = "Continuar";
+      atualizar();
+    }
+  };
+}
+
+function renderRepJoin() {
+  const token = localStorage.getItem(REP_TOKEN_KEY);
+  if (!token) { location.replace("/rep"); return; }
+  let estado = null;
+  let fotoData = "";
+  let stream = null;
+  const pararCamera = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+
+  const desenhar = () => {
+    const proximo = estado.proximo;
+    const bloco = proximo
+      ? `<button type="button" class="rep-bloco ${proximo.cor}" id="repBloco">
+           <span class="rep-bloco-rotulo">${escapeHtml(proximo.rotulo)}</span>
+           <span class="rep-bloco-previsto">Horário previsto: ${escapeHtml(proximo.previsto)}</span>
+           <span class="rep-bloco-acao">Toque para tirar a foto e registrar</span>
+         </button>`
+      : `<div class="rep-bloco concluido">
+           <span class="rep-bloco-rotulo">Pontos de hoje concluídos</span>
+           <span class="rep-bloco-acao">Bom descanso! Até o próximo dia de trabalho.</span>
+         </div>`;
+    chrome(`<section class="page-shell rep-shell">
+      <div class="rep-topo">
+        <div><span class="eyebrow">REP · Registro de ponto</span>
+        <h1>Olá, ${escapeHtml(estado.funcionario.nome.split(" ")[0])}!</h1></div>
+        <button type="button" class="more-button" id="repTrocar">Trocar funcionário</button>
+      </div>
+      ${bloco}
+      <div class="rep-relogio" id="repRelogio" aria-label="Horário atual">00:00:00</div>
+      <div id="repCameraArea"></div>
+      <h2 class="rep-hoje-titulo">Pontos de hoje</h2>
+      <div class="rep-hoje">
+        ${estado.pontos.map((p) => `<div class="rep-hoje-item ${p.registro ? "feito" : ""}">
+          <span class="rep-hoje-ponto ${p.cor}"></span>
+          <span class="rep-hoje-nome">${escapeHtml(p.rotulo.replace("Ponto de ", ""))}</span>
+          <span class="rep-hoje-hora">${p.registro ? escapeHtml(p.registro.hora) : "previsto " + escapeHtml(p.previsto)}</span>
+          ${p.registro?.atrasado ? `<span class="rep-atraso">atraso de ${p.registro.atraso_min} min</span>` : ""}
+        </div>`).join("")}
+      </div>
+    </section>`);
+    repRelogio(document.getElementById("repRelogio"));
+    document.getElementById("repTrocar").onclick = () => {
+      pararCamera();
+      localStorage.removeItem(REP_TOKEN_KEY);
+      location.href = "/rep";
+    };
+    document.getElementById("repBloco")?.addEventListener("click", abrirCamera);
+  };
+
+  const comprimir = (fonte, largura, altura) => {
+    const escala = Math.min(1, 720 / Math.max(largura, altura));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(largura * escala);
+    canvas.height = Math.round(altura * escala);
+    canvas.getContext("2d").drawImage(fonte, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  };
+
+  const mostrarPreview = () => {
+    pararCamera();
+    document.getElementById("repCameraArea").innerHTML = `<div class="rep-camera">
+      <img class="rep-foto-preview" src="${fotoData}" alt="Foto do rosto para o ponto" />
+      <p class="rep-erro" id="repErro" role="alert" hidden></p>
+      <div class="rep-camera-botoes">
+        <button type="button" class="more-button" id="repOutra">Tirar de novo</button>
+        <button type="button" class="primary-button" id="repConfirmar">Confirmar e registrar</button>
+      </div>
+    </div>`;
+    document.getElementById("repOutra").onclick = abrirCamera;
+    document.getElementById("repConfirmar").onclick = async (e) => {
+      e.target.disabled = true;
+      e.target.textContent = "Registrando…";
+      try {
+        const d = await repApi({ acao: "registrar", token, foto: fotoData });
+        estado = d.estado;
+        fotoData = "";
+        desenhar();
+      } catch (err) {
+        const erro = document.getElementById("repErro");
+        erro.textContent = err.message;
+        erro.hidden = false;
+        e.target.disabled = false;
+        e.target.textContent = "Confirmar e registrar";
+      }
+    };
+    document.getElementById("repCameraArea").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  async function abrirCamera() {
+    const area = document.getElementById("repCameraArea");
+    area.innerHTML = `<div class="rep-camera">
+      <p class="rep-camera-texto">Mostre seu rosto na câmera para registrar o ponto.</p>
+      <video class="rep-video" id="repVideo" autoplay playsinline muted></video>
+      <p class="rep-erro" id="repErro" role="alert" hidden></p>
+      <div class="rep-camera-botoes">
+        <label class="more-button rep-arquivo">Enviar foto<input type="file" accept="image/*" capture="user" id="repArquivo" hidden /></label>
+        <button type="button" class="primary-button" id="repTirar" disabled>Tirar foto</button>
+      </div>
+    </div>`;
+    area.scrollIntoView({ behavior: "smooth", block: "center" });
+    const video = document.getElementById("repVideo");
+    const tirar = document.getElementById("repTirar");
+    document.getElementById("repArquivo").onchange = (e) => {
+      const arquivo = e.target.files[0];
+      if (!arquivo) return;
+      const img = new Image();
+      img.onload = () => { fotoData = comprimir(img, img.naturalWidth, img.naturalHeight); mostrarPreview(); };
+      img.src = URL.createObjectURL(arquivo);
+    };
+    tirar.onclick = () => {
+      const canvas = document.createElement("canvas");
+      const escala = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * escala);
+      canvas.height = Math.round(video.videoHeight * escala);
+      const ctx = canvas.getContext("2d");
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      fotoData = canvas.toDataURL("image/jpeg", 0.82);
+      mostrarPreview();
+    };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+      tirar.disabled = false;
+    } catch {
+      const erro = document.getElementById("repErro");
+      erro.textContent = "Não consegui abrir a câmera. Use o botão Enviar foto.";
+      erro.hidden = false;
+      video.hidden = true;
+    }
+  }
+
+  chrome(`<section class="page-shell rep-shell"><div class="carregando" aria-label="Carregando"></div></section>`);
+  repApi({ acao: "estado", token })
+    .then((d) => { estado = d.estado; desenhar(); })
+    .catch(() => { localStorage.removeItem(REP_TOKEN_KEY); location.replace("/rep"); });
+}
+
+async function renderSsoRep(sess, path, menu) {
+  const ssoToken = sess.token || "";
+  const montar = (corpo) => {
+    chrome(`<section class="page-shell sso-layout">${menu}<div class="sso-corpo">${corpo}</div></section>`);
+    const hb = document.getElementById("ssoHamburguer");
+    if (hb) hb.onclick = () => { const l = document.getElementById("ssoMenuLinks"); const aberto = l.classList.toggle("aberto"); hb.setAttribute("aria-expanded", aberto); };
+    document.getElementById("ssoSair").onclick = () => { localStorage.removeItem("museu-sso"); location.href = "/sso"; };
+  };
+  if (sess.role !== "ti") { montar(`<h1>REP</h1><p>Área só do TI.</p>`); return; }
+  montar(`<h1>REP</h1><p>Carregando…</p>`);
+
+  if (path.includes("configurar")) {
+    let funcionarios = [];
+    try {
+      funcionarios = (await repApi({ acao: "config-ler", ssoToken })).funcionarios;
+    } catch (e) {
+      montar(`<h1>REP · Configurar</h1><p class="rep-erro">${escapeHtml(e.message)}</p><p><a href="/sso">Entrar no SSO de novo</a></p>`);
+      return;
+    }
+    const campoFuncionario = (f, i) => `<fieldset class="rep-config-func" data-rep-func="${i}">
+      <legend>${escapeHtml(f.nome || "Novo funcionário")}</legend>
+      <label>Nome<input name="nome" value="${escapeHtml(f.nome || "")}" required /></label>
+      <label>${f.id ? "Trocar código (deixe vazio para manter)" : "Código de 4 dígitos"}<input name="novoCodigo" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••" /></label>
+      <div class="rep-config-horarios">
+        <label>Entrada<input name="entrada" type="time" value="${f.horarios.entrada}" required /></label>
+        <label>Saída p/ almoço<input name="almoco" type="time" value="${f.horarios.almoco}" required /></label>
+        <label>Volta do almoço<input name="volta" type="time" value="${f.horarios.volta}" required /></label>
+        <label>Saída<input name="saida" type="time" value="${f.horarios.saida}" required /></label>
+      </div>
+      <label class="rep-config-ativo"><input name="ativo" type="checkbox" ${f.ativo ? "checked" : ""} /> Ativo (pode registrar ponto)</label>
+    </fieldset>`;
+    const desenhar = (mensagem = "") => {
+      montar(`<h1>REP · Configurar funcionários</h1>
+        <p>Código e horários de cada funcionário. Atraso conta a partir de 5 minutos depois do horário previsto de entrada e volta do almoço.</p>
+        ${mensagem ? `<p class="rep-ok">${escapeHtml(mensagem)}</p>` : ""}
+        <form id="repConfigForm">${funcionarios.map(campoFuncionario).join("")}
+          <p class="rep-erro" id="repConfigErro" role="alert" hidden></p>
+          <div class="rep-camera-botoes">
+            <button type="button" class="more-button" id="repAdicionar">+ Adicionar funcionário</button>
+            <button type="submit" class="primary-button">Salvar configuração</button>
+          </div>
+        </form>
+        <p><a href="/sso/rep/registros">Ver registros de ponto</a></p>`);
+      document.getElementById("repAdicionar").onclick = () => {
+        funcionarios.push({ id: "", nome: "", ativo: true, horarios: { entrada: "09:00", almoco: "12:00", volta: "13:00", saida: "17:00" } });
+        desenhar();
+      };
+      document.getElementById("repConfigForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const dados = [...document.querySelectorAll("[data-rep-func]")].map((fs, i) => ({
+          id: funcionarios[i].id,
+          nome: fs.querySelector('[name="nome"]').value.trim(),
+          novoCodigo: fs.querySelector('[name="novoCodigo"]').value.trim(),
+          ativo: fs.querySelector('[name="ativo"]').checked,
+          horarios: {
+            entrada: fs.querySelector('[name="entrada"]').value,
+            almoco: fs.querySelector('[name="almoco"]').value,
+            volta: fs.querySelector('[name="volta"]').value,
+            saida: fs.querySelector('[name="saida"]').value
+          }
+        }));
+        try {
+          funcionarios = (await repApi({ acao: "config-salvar", ssoToken, funcionarios: dados })).funcionarios;
+          desenhar("Configuração salva.");
+        } catch (err) {
+          const erro = document.getElementById("repConfigErro");
+          erro.textContent = err.message;
+          erro.hidden = false;
+        }
+      };
+    };
+    desenhar();
+    return;
+  }
+
+  // Registros
+  let registros = [];
+  try {
+    registros = (await repApi({ acao: "registros", ssoToken })).registros;
+  } catch (e) {
+    montar(`<h1>REP · Registros</h1><p class="rep-erro">${escapeHtml(e.message)}</p><p><a href="/sso">Entrar no SSO de novo</a></p>`);
+    return;
+  }
+  if (!registros.length) {
+    montar(`<h1>REP · Registros de ponto</h1><p class="empty-state">Nenhum ponto registrado ainda.</p><p><a href="/sso/rep/configurar">Configurar funcionários</a></p>`);
+    return;
+  }
+  const grupos = new Map();
+  registros.forEach((r) => {
+    const chave = `${r.data}|${r.funcionario_id}`;
+    if (!grupos.has(chave)) grupos.set(chave, { data: r.data, nome: r.funcionario_nome, itens: [] });
+    grupos.get(chave).itens.push(r);
+  });
+  const dataBr = (d) => d.split("-").reverse().join("/");
+  const rotulos = { entrada: "Entrada", almoco: "Almoço", volta: "Volta", saida: "Saída" };
+  montar(`<h1>REP · Registros de ponto</h1>
+    <p>Visão geral por dia e funcionário. Expanda para ver foto, horário previsto e atrasos.</p>
+    <div class="rep-registros">
+    ${[...grupos.values()].map((g) => {
+      const porTipo = Object.fromEntries(g.itens.map((r) => [r.tipo, r]));
+      const atrasos = g.itens.filter((r) => r.atrasado);
+      return `<details class="rep-registro-dia">
+        <summary>
+          <strong>${dataBr(g.data)}</strong> · ${escapeHtml(g.nome)}
+          <span class="rep-registro-resumo">${["entrada","almoco","volta","saida"].map((t) => `${rotulos[t]} ${porTipo[t] ? porTipo[t].hora.slice(0,5) : "—"}`).join(" · ")}</span>
+          ${atrasos.length ? `<span class="rep-atraso">${atrasos.map((r) => `${rotulos[r.tipo]} +${r.atraso_min} min`).join(", ")}</span>` : ""}
+        </summary>
+        <div class="rep-registro-detalhe">
+          ${g.itens.sort((a,b) => a.hora.localeCompare(b.hora)).map((r) => `<div class="rep-registro-item">
+            ${r.foto ? `<img src="${escapeHtml(r.foto)}" alt="Foto do ponto de ${escapeHtml(r.funcionario_nome)}" loading="lazy" />` : ""}
+            <div>
+              <strong>${escapeHtml(r.rotulo)}</strong>
+              <span>Registrado: ${dataBr(r.data)} às ${escapeHtml(r.hora)}</span>
+              <span>Previsto: ${escapeHtml(r.previsto)}</span>
+              <span>${r.atrasado ? `<span class="rep-atraso">Atrasou ${r.atraso_min} min</span>` : "Sem atraso"}</span>
+            </div>
+          </div>`).join("")}
+        </div>
+      </details>`;
+    }).join("")}
+    </div>
+    <p><a href="/sso/rep/configurar">Configurar funcionários</a></p>`);
+}
+
 if (page === "home") renderHome();
 else if (page.startsWith("list:")) renderList(page.split(":")[1]);
 else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
@@ -3591,6 +3932,8 @@ else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
 else if (page === "acesso-painel") renderAcessoPainel();
+else if (page === "rep") renderRep();
+else if (page === "rep-join") renderRepJoin();
 else if (page === "como-uso") renderComoUso();
 else if (page === "sso") { if(location.pathname.includes("introducao")) renderSsoIntroducao(); else renderSso(); }
 else if (page === "editar-historia") renderEditarHistoria();

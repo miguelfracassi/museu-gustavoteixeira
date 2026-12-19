@@ -1,4 +1,4 @@
-import { timingSafeEqual, scryptSync, randomBytes } from "node:crypto";
+import { timingSafeEqual, scryptSync, randomBytes, createHmac } from "node:crypto";
 
 // Senhas resetadas em /password-reset ficam com hash scrypt no Supabase,
 // na tabela noticias com este slug reservado (nunca aparece em público:
@@ -81,7 +81,7 @@ export function verifyScrypt(password, stored) {
 }
 
 // Lê um registro reservado (JSON no description) da tabela noticias.
-async function readReservedJson(slug) {
+export async function readReservedJson(slug) {
   const { url, key, configured } = supabase();
   if (!configured) return null;
   try {
@@ -100,7 +100,7 @@ async function readReservedJson(slug) {
 
 // Salva um registro reservado sem upsert ?on_conflict=slug (a tabela pode não
 // ter unique no slug): consulta primeiro; existe, PATCH; não existe, POST.
-async function saveReservedJson(slug, title, dados) {
+export async function saveReservedJson(slug, title, dados) {
   const { url, key, configured } = supabase();
   if (!configured) throw new Error("Supabase não configurado.");
   const headers = {
@@ -279,4 +279,28 @@ export async function authenticate(email, password) {
 export async function roleForPassword(password) {
   const usuario = await authenticate("", password);
   return usuario ? usuario.role : null;
+}
+
+// Token assinado (HMAC) pra lembranças de login (REP e SSO). Segredo vem de
+// variável de ambiente existente; nunca fica escrito no código.
+function tokenSecret() {
+  return process.env.REP_TOKEN_SECRET || process.env.ADMIN_PASSWORD || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+}
+export function assinarToken(dados, validadeSegundos) {
+  const payload = { ...dados, exp: Math.floor(Date.now() / 1000) + validadeSegundos };
+  const corpo = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const assinatura = createHmac("sha256", tokenSecret()).update(corpo).digest("base64url");
+  return corpo + "." + assinatura;
+}
+export function verificarToken(token) {
+  const [corpo, assinatura] = String(token || "").split(".");
+  if (!corpo || !assinatura || !tokenSecret()) return null;
+  const esperada = createHmac("sha256", tokenSecret()).update(corpo).digest("base64url");
+  const a = Buffer.from(assinatura), b = Buffer.from(esperada);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(corpo, "base64url").toString());
+    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch { return null; }
 }
