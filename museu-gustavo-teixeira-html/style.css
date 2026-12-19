@@ -1357,5 +1357,7 @@ img.popup-media { background: transparent; }
 .menu-submenu{transform-origin:50% 0;transform:translateY(-10px) scale(.6)}
 .menu-stories:hover .menu-submenu,.menu-stories.expanded .menu-submenu{transform:translateY(0) scale(1)}
 @keyframes nasceDoBotao{from{opacity:0;transform:translateY(-6px) scale(.55)}to{opacity:1;transform:translateY(0) scale(1)}}
-.news-filters-box[open] .news-filters{transform-origin:0 0;animation:nasceDoBotao .38s cubic-bezier(.22,1.36,.36,1)}
+.news-filters-box[open] .news-filters{transform-origin:0 0;animation:nasceDoBotao .55s cubic-bezier(.22,1.36,.36,1)}
 @media (prefers-reduced-motion:reduce){.nav-dropdown,.status-dropdown,.menu-overlay,.menu-submenu{transition:none}.news-filters-box[open] .news-filters{animation:none}}
+
+.news-filters select{min-width:118px;padding-right:26px}.news-filters label{display:grid;gap:4px;font-size:.8rem}
