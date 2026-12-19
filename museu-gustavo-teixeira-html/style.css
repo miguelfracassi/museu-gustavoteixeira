@@ -1367,3 +1367,7 @@ img.popup-media { background: transparent; }
 .submit-button .btn-progress{position:absolute;inset:0;width:0%;background:rgba(0,0,0,.28);transition:width .1s linear}
 .submit-button .btn-label{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px}
 .submit-button.is-progress{opacity:1;cursor:wait}
+
+/* Botoes arredondados */
+.primary-button,.secondary-button,button,.status-pill,.news-filters-box{border-radius:999px!important}
+.news-filters-box{padding:6px 14px}
