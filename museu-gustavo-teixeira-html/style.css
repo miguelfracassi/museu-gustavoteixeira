@@ -1597,3 +1597,10 @@ button.rep-bloco:active{transform:scale(.985)}
 /* Ícones sem animação */
 .blog-mais-icone,.blog-btn svg{transition:none!important}
 .blog-mais-menu button:hover .blog-mais-icone,.blog-btn:hover svg{transform:none!important}
+
+/* Menu Mais totalmente parado no hover */
+.blog-mais-menu button{transition:none!important}
+.blog-mais-menu button:hover{background:#fff7e0;transform:none!important}
+.blog-mais-menu button:hover .blog-mais-icone{background:#fff3d6!important;color:#8a6a14!important}
+.blog-mais-menu .blog-mais-excluir:hover{background:#fff0f2}
+.blog-mais-menu .blog-mais-excluir:hover .blog-mais-icone{background:#ffe3e8!important;color:#c8102e!important}
