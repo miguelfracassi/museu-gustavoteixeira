@@ -1368,9 +1368,11 @@ img.popup-media { background: transparent; }
 .submit-button .btn-label{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px}
 .submit-button.is-progress{opacity:1;cursor:wait}
 
-/* Botoes arredondados */
-.primary-button,.secondary-button,button,.status-pill,.news-filters-box{border-radius:999px!important}
-.news-filters-box{padding:6px 14px}
+/* Nem tudo redondo: só a busca que abre e o botão elástico são pill.
+   Hambúrguer, status e botões normais voltam ao canto quase reto. */
+.news-filters-box{padding:6px 14px;border-radius:999px}
+.hamburger{border-radius:6px!important}
+.status-pill{border-radius:4px!important}
 
 /* Acessos do painel (/acesso/painel) + botão elástico */
 .painel-quadrado{border-radius:0!important}
