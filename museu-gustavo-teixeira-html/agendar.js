@@ -21,8 +21,10 @@ function bookingsByDate(items) {
 function renderAgendar() {
   const editSlug = params.get("edit") || "";
   let existing = editSlug ? initialItems("excursoes").find((item) => item.slug === editSlug) : null;
-  if (editSlug && !requireAuth("admin")) {
-    return;
+  if (editSlug) {
+    const sessao = requireAuth();
+    if (!sessao) return;
+    if (!temPermissao(sessao, "agendamentos.gerenciar")) return renderSemPermissao();
   }
   const details = existing ? excursionDetails(existing) : {};
   let selectedDate = existing?.starts_at ? String(existing.starts_at).slice(0, 10) : "";
@@ -297,7 +299,7 @@ function renderAgendar() {
       const response = await fetch("/api/content?type=excursoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: session && !isSecretaria(session) ? session.password || "" : "", item: pendingItem })
+        body: JSON.stringify({ email: session?.email || "", password: session?.password || "", item: pendingItem })
       }).catch(() => null);
       const data = response ? await response.json().catch(() => ({})) : {};
       // Sem Supabase configurado, o agendamento fica salvo neste navegador

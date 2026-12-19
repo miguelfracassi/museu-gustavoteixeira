@@ -5,5 +5,12 @@ export default async function handler(request, response) {
   const { email, password } = request.body || {};
   const match = await matchCredentials(email, password);
   if (!match) return response.status(401).json({ error: "E-mail ou senha incorretos." });
-  return response.status(200).json({ ok: true, role: match.role, nome: match.nome });
+  return response.status(200).json({
+    ok: true,
+    role: match.role,
+    nome: match.nome,
+    email: match.email,
+    admin_geral: match.admin_geral === true,
+    permissoes: match.permissoes || []
+  });
 }

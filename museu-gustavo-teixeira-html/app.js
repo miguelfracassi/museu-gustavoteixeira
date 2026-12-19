@@ -122,10 +122,54 @@ function isSecretaria(session) {
   return session?.role === "secretaria";
 }
 
+// Permissões dos acessos (mesma lista validada no servidor, api/_auth.js).
+const PERMISSOES_GRUPOS = [
+  ["Notícias", [["noticias.criar", "Criar Notícias"], ["noticias.editar", "Editar Notícias"], ["noticias.excluir", "Excluir Notícias"]]],
+  ["Agendamentos e Contatos", [["agendamentos.ver", "Ver Agendamentos"], ["agendamentos.gerenciar", "Gerenciar Agendamentos"], ["contatos.ver", "Ver Contatos"], ["contatos.gerenciar", "Gerenciar Contatos"]]],
+  ["Publicações", [["publicacoes.criar", "Criar Publicação"], ["publicacoes.gerenciar", "Gerenciar Publicações"]]],
+  ["Exposições", [["exposicoes.criar", "Criar Exposições"], ["exposicoes.gerenciar", "Gerenciar Exposições"]]],
+  ["Atividades Culturais", [["atividades.criar", "Criar Atividades Culturais"], ["atividades.gerenciar", "Gerenciar Atividades Culturais"]]],
+  ["Oficinas", [["oficinas.criar", "Criar Oficinas"], ["oficinas.gerenciar", "Gerenciar Oficinas"]]],
+  ["Fotos", [["fotos-usuarios.gerenciar", "Foto dos Usuários"], ["galeria.publicar", "Publicar Fotos"], ["galeria.gerenciar", "Gerenciar Fotos"]]],
+  ["Site", [["conteudos.gerenciar", "Gerenciar Conteúdos do Site"], ["historias.gerenciar", "Gerenciar Histórias"], ["popups.criar", "Criar Popups"], ["popups.gerenciar", "Gerenciar Popups"]]],
+  ["Acessos", [["acessos.criar", "Criar Acessos"], ["acessos.gerenciar", "Editar e Gerenciar Acessos"]]]
+];
+const TODAS_PERMISSOES = PERMISSOES_GRUPOS.flatMap(([, itens]) => itens.map(([chave]) => chave));
+const PERMISSAO_ROTULO = Object.fromEntries(PERMISSOES_GRUPOS.flatMap(([, itens]) => itens));
+
+function permissoesDaSessao(session) {
+  if (!session?.email) return [];
+  // Admin das variáveis, admin geral e sessões antigas sem role: tudo.
+  if (session.admin_geral || session.role === "admin" || !session.role) return [...TODAS_PERMISSOES];
+  if (isSecretaria(session)) return ["agendamentos.ver", "contatos.ver"];
+  return Array.isArray(session.permissoes) ? session.permissoes : [];
+}
+
+function temPermissao(session, permissao) {
+  const permissoes = permissoesDaSessao(session);
+  if (permissoes.includes(permissao)) return true;
+  // Quem gerencia também pode ver (agendamentos/contatos).
+  return permissao.endsWith(".ver") && permissoes.includes(permissao.replace(/\.ver$/, ".gerenciar"));
+}
+
+function temAlgumaPermissao(session, permissoes) {
+  return permissoes.some((permissao) => temPermissao(session, permissao));
+}
+
+function renderSemPermissao() {
+  chrome(`
+    <section class="page-shell narrow">
+      <span class="eyebrow">Área do funcionário</span>
+      <h1>Sem permissão</h1>
+      <p class="page-intro">Seu acesso não tem permissão para esta parte do painel. Se precisar, peça para quem gerencia os acessos liberar para você.</p>
+      <a class="more-button" href="/configuracoes">Voltar ao painel</a>
+    </section>`);
+}
+
 function requireAuth(requiredRole) {
   const session = getSession();
   if (!session?.email) {
-    const next = encodeURIComponent(window.location.pathname.split("/").pop() + window.location.search);
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
     window.location.href = `bemvindo-funcionario.html?next=${next}`;
     return null;
   }
@@ -135,6 +179,79 @@ function requireAuth(requiredRole) {
     return null;
   }
   return session;
+}
+
+// Botão elástico (item 1 do vídeo): a bolinha estica no caminho ao arrastar
+// ou pressionar e encaixa redonda no lado, com spring. Clique alterna,
+// arrastar move a bolinha e soltar decide pelo lado.
+function toggleElasticoHtml({ classe = "", checked = false, rotulo = "", attrs = "" } = {}) {
+  return `<button type="button" class="toggle-elastico ${classe}" role="switch" aria-checked="${checked ? "true" : "false"}" aria-label="${escapeHtml(rotulo)}" ${attrs}><span class="toggle-bolinha" aria-hidden="true"></span></button>`;
+}
+
+function ligarToggleElastico(el, aoMudar) {
+  if (!el || el.dataset.toggleLigado) return;
+  el.dataset.toggleLigado = "1";
+  const bolinha = el.querySelector(".toggle-bolinha");
+  const estaLigado = () => el.getAttribute("aria-checked") === "true";
+  const aplicar = (ligado) => {
+    el.setAttribute("aria-checked", ligado ? "true" : "false");
+    bolinha.style.transform = "";
+  };
+  el._setToggle = aplicar;
+  const mudar = async (ligado) => {
+    const antes = estaLigado();
+    if (ligado === antes) { aplicar(antes); return; }
+    aplicar(ligado);
+    if (aoMudar) {
+      const resultado = await aoMudar(ligado, el);
+      if (resultado === false) aplicar(antes);
+    }
+  };
+  el._mudarToggle = mudar;
+  let arrasto = null;
+  let suprimirCliqueAte = 0;
+  el.addEventListener("pointerdown", (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const largura = el.clientWidth;
+    const curso = Math.max(0, largura - 32);
+    arrasto = {
+      inicioX: event.clientX,
+      curso,
+      posicao: estaLigado() ? curso : 0,
+      moveu: false
+    };
+    el.classList.add("arrastando");
+    bolinha.style.transform = `translateX(${arrasto.posicao}px) scaleX(1.45)`;
+    try { el.setPointerCapture(event.pointerId); } catch {}
+  });
+  el.addEventListener("pointermove", (event) => {
+    if (!arrasto) return;
+    const dx = event.clientX - arrasto.inicioX;
+    if (Math.abs(dx) > 4) arrasto.moveu = true;
+    if (!arrasto.moveu) return;
+    const base = estaLigado() ? arrasto.curso : 0;
+    arrasto.posicao = Math.min(arrasto.curso, Math.max(0, base + dx));
+    bolinha.style.transform = `translateX(${arrasto.posicao}px) scaleX(1.45)`;
+  });
+  const soltar = () => {
+    if (!arrasto) return;
+    const { moveu, posicao, curso } = arrasto;
+    arrasto = null;
+    el.classList.remove("arrastando");
+    suprimirCliqueAte = Date.now() + 350;
+    if (!moveu) mudar(!estaLigado());
+    else mudar(posicao > curso / 2);
+  };
+  el.addEventListener("pointerup", soltar);
+  el.addEventListener("pointercancel", () => {
+    arrasto = null;
+    el.classList.remove("arrastando");
+    aplicar(estaLigado());
+  });
+  el.addEventListener("click", (event) => {
+    // Teclado (Enter/Espaço) chega como clique sem detalhe de mouse.
+    if (event.detail === 0 && Date.now() > suprimirCliqueAte) mudar(!estaLigado());
+  });
 }
 
 function paragrafosHtml(text = "") {
@@ -702,10 +819,15 @@ const FORM_INFO = {
 };
 
 function renderForm(type) {
-  const session = requireAuth("admin");
+  const session = requireAuth();
   if (!session) return;
   const editSlug = params.get("edit") || "";
   const existing = editSlug ? initialItems(type).find((item) => item.slug === editSlug) : null;
+  const permissaoForm = type === "noticias"
+    ? (existing ? "noticias.editar" : "noticias.criar")
+    : { exposicoes: "exposicoes", "atividades-culturais": "atividades", oficinas: "oficinas" }[type]
+      + (existing ? ".gerenciar" : ".criar");
+  if (!temPermissao(session, permissaoForm)) return renderSemPermissao();
   const [heading, intro] = FORM_INFO[type];
   const isExhibition = type === "exposicoes";
   const isNews = type === "noticias";
@@ -882,7 +1004,7 @@ function renderForm(type) {
       const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, item })
+        body: JSON.stringify({ email: session.email || "", password, item, acao: existing ? "editar" : "criar" })
       }).catch(() => null);
       const data = response ? await response.json().catch(() => ({})) : {};
 
@@ -900,7 +1022,7 @@ function renderForm(type) {
         const verify = await fetch("/api/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password })
+          body: JSON.stringify({ email: session.email || "", password })
         }).catch(() => null);
         if (!verify?.ok) throw new Error("Sessão expirada ou login não configurado na Vercel. Entre novamente pela área do funcionário.");
         clearDeleted(type, item.slug); saveLocalItem(type, item);
@@ -927,9 +1049,9 @@ function renderLogin() {
   // Já logado: entra direto, sem pedir a senha de novo.
   const session = getSession();
   if (session?.email) {
-    const destino = isSecretaria(session) || next.includes("bemvindo-funcionario")
-      ? "painel-funcionario.html"
-      : next;
+    const destinoSeguro = !next.includes("://") && !next.startsWith("//") && !next.includes("bemvindo-funcionario")
+      ? next : "painel-funcionario.html";
+    const destino = isSecretaria(session) ? "painel-funcionario.html" : destinoSeguro;
     window.location.replace(destino);
     return;
   }
@@ -972,8 +1094,17 @@ function renderLogin() {
       if (!response?.ok && !localOk) throw new Error(data.error || "E-mail ou senha incorretos.");
       const role = response?.ok ? (data.role || "admin") : "admin";
       const nome = response?.ok ? (data.nome || "Funcionário") : "Funcionário";
-      saveSession({ email, password, role, nome });
-      window.location.href = role === "secretaria" ? "painel-funcionario.html" : next;
+      saveSession({
+        email,
+        password,
+        role,
+        nome,
+        admin_geral: response?.ok ? data.admin_geral === true : true,
+        permissoes: response?.ok && Array.isArray(data.permissoes) ? data.permissoes : [...TODAS_PERMISSOES]
+      });
+      const destinoSeguro = !next.includes("://") && !next.startsWith("//") && !next.includes("bemvindo-funcionario")
+        ? next : "painel-funcionario.html";
+      window.location.href = role === "secretaria" ? "painel-funcionario.html" : destinoSeguro;
     } catch (error) {
       status.textContent = error.message || "Não foi possível entrar.";
       button.disabled = false;
@@ -1138,6 +1269,22 @@ async function renderPainel() {
   if (isSecretaria(session)) return renderPainelSecretaria(session);
   const types = Object.keys(TYPES);
   const secaoUrl = location.pathname.startsWith("/configuracoes/") ? location.pathname.split("/")[2] : "";
+  const AREA_PERMISSOES = {
+    "painel-publicacoes": ["publicacoes.criar", "publicacoes.gerenciar"],
+    "painel-fotos": ["fotos-usuarios.gerenciar"],
+    "painel-conteudos": ["conteudos.gerenciar", "historias.gerenciar"],
+    "painel-exposicoes": ["exposicoes.criar", "exposicoes.gerenciar"],
+    "painel-atividades-culturais": ["atividades.criar", "atividades.gerenciar"],
+    "painel-oficinas": ["oficinas.criar", "oficinas.gerenciar"],
+    "painel-noticias": ["noticias.criar", "noticias.editar", "noticias.excluir"],
+    "painel-excursoes": ["agendamentos.ver", "agendamentos.gerenciar"],
+    "painel-contatos": ["contatos.ver", "contatos.gerenciar"],
+    "painel-historias": ["historias.gerenciar"],
+    "painel-popups": ["popups.criar", "popups.gerenciar"],
+    "painel-galeria": ["galeria.publicar", "galeria.gerenciar"],
+    "painel-acesso": ["acessos.criar", "acessos.gerenciar"]
+  };
+  const podeArea = (id) => temAlgumaPermissao(session, AREA_PERMISSOES[id] || []);
   const draw = () => {
     chrome(`
       <section class="page-shell">
@@ -1146,7 +1293,7 @@ async function renderPainel() {
         <p class="page-intro">Cadastre, edite e exclua o conteúdo do site. Você entrou como ${escapeHtml(session.email)}.</p>
         <button class="more-button" type="button" id="logoutButton">Sair</button>
         <div class="painel-grade">
-          ${[["📚 Publicações","painel-publicacoes","#D9A631"],["📷 Foto dos usuários","painel-fotos","#D9A631"],["✏️ Conteúdos do site","painel-conteudos","#D9A631"],["🖼️ Exposições","painel-exposicoes","#D9A631"],["🎭 Atividades culturais","painel-atividades-culturais","#D9A631"],["🎨 Oficinas","painel-oficinas","#D9A631"],["📰 Notícias","painel-noticias","#D9A631"],["📅 Agendamentos","painel-excursoes","#D9A631"],["✉️ Contatos","painel-contatos","#D9A631"],["📖 Histórias","painel-historias","#D9A631"],["💬 Popups","painel-popups","#D9A631"],["🖼️ Galeria de fotos","painel-galeria","#D9A631"]].map(([nome,id,cor])=>`<button type="button" class="painel-quadrado" style="background:${cor}" data-painel-ir="${id}"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${{"painel-publicacoes":`<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>`,"painel-fotos":`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>`,"painel-conteudos":`<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>`,"painel-exposicoes":`<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>`,"painel-atividades-culturais":`<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>`,"painel-oficinas":`<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H18c2.2 0 4-1.8 4-4C22 6.5 17.5 2 12 2z"/>`,"painel-noticias":`<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>`,"painel-excursoes":`<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>`,"painel-contatos":`<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>`,"painel-historias":`<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3Z"/>`,"painel-popups":`<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,"painel-galeria":`<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>`}[id]}</svg><span>${nome.replace(/^[^ ]+ /,"")}</span></button>`).join("")}
+          ${[["📚 Publicações","painel-publicacoes","#D9A631"],["📷 Foto dos usuários","painel-fotos","#D9A631"],["✏️ Conteúdos do site","painel-conteudos","#D9A631"],["🖼️ Exposições","painel-exposicoes","#D9A631"],["🎭 Atividades culturais","painel-atividades-culturais","#D9A631"],["🎨 Oficinas","painel-oficinas","#D9A631"],["📰 Notícias","painel-noticias","#D9A631"],["📅 Agendamentos","painel-excursoes","#D9A631"],["✉️ Contatos","painel-contatos","#D9A631"],["📖 Histórias","painel-historias","#D9A631"],["💬 Popups","painel-popups","#D9A631"],["🖼️ Galeria de fotos","painel-galeria","#D9A631"],["🔑 Acessos","painel-acesso","#D9A631"]].filter(([,id])=>podeArea(id)).map(([nome,id,cor])=>`<button type="button" class="painel-quadrado" style="background:${cor}" data-painel-ir="${id}"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${{"painel-publicacoes":`<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>`,"painel-fotos":`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>`,"painel-conteudos":`<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>`,"painel-exposicoes":`<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>`,"painel-atividades-culturais":`<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>`,"painel-oficinas":`<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H18c2.2 0 4-1.8 4-4C22 6.5 17.5 2 12 2z"/>`,"painel-noticias":`<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>`,"painel-excursoes":`<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>`,"painel-contatos":`<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>`,"painel-historias":`<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3Z"/>`,"painel-popups":`<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,"painel-galeria":`<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>`,"painel-acesso":`<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16.5 6.5 3 3"/>`}[id]}</svg><span>${nome.replace(/^[^ ]+ /,"")}</span></button>`).join("")}
           <button type="button" class="painel-quadrado painel-info" onclick="location.href='/como-uso-a-interface'"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Como uso essa interface?</span></button>
         </div>
         <div class="panel-section" id="painel-publicacoes">
@@ -1268,7 +1415,31 @@ async function renderPainel() {
       clearSession();
       window.location.href = "bemvindo-funcionario.html";
     };
-    document.querySelectorAll("[data-painel-ir]").forEach(b=>b.onclick=()=>{location.href="/configuracoes/"+b.dataset.painelIr.replace("painel-","")}); if(secaoUrl){const alias={blog:"noticias",agendamentos:"excursoes",atividades:"atividades-culturais",fotos:"fotos"}; const alvo="painel-"+(alias[secaoUrl]||secaoUrl); document.querySelector(".painel-grade")?.remove(); document.querySelector(".page-intro")?.remove(); document.querySelectorAll(".panel-section").forEach(sec=>{if(sec.id!==alvo) sec.remove()}); const voltar=document.createElement("button"); voltar.type="button"; voltar.className="more-button"; voltar.textContent="← Voltar aos quadrados"; voltar.onclick=()=>{location.href="/configuracoes"}; document.getElementById("logoutButton")?.after(voltar);} else {document.querySelectorAll(".panel-section").forEach(sec=>sec.remove());}
+    // Só aparecem as áreas e ações que o acesso pode usar.
+    document.querySelectorAll(".panel-section").forEach((sec) => { if (!podeArea(sec.id)) sec.remove(); });
+    const esconderSem = (permissao, seletor) => {
+      if (!temPermissao(session, permissao)) document.querySelectorAll(seletor).forEach((el) => el.remove());
+    };
+    esconderSem("publicacoes.criar", "#painel-publicacoes .publicar-livro-destaque");
+    esconderSem("publicacoes.gerenciar", '#painel-publicacoes a[href^="publicar-livro.html?edit"], #painel-publicacoes [data-livro-excluir]');
+    esconderSem("conteudos.gerenciar", '#painel-conteudos a[href="editar-conteudos.html"]');
+    esconderSem("historias.gerenciar", 'a[href^="editar-historia.html"]');
+    esconderSem("popups.criar", '#painel-popups a[href="editar-popup.html"]');
+    esconderSem("popups.gerenciar", '#painel-popups a[href^="editar-popup.html?id"], #painel-popups [data-popup-alternar], #painel-popups [data-popup-excluir]');
+    esconderSem("galeria.publicar", "#painel-galeria #galeriaForm");
+    esconderSem("galeria.gerenciar", "#painel-galeria [data-galeria-editar], #painel-galeria [data-galeria-excluir], #painel-galeria .galeria-editar-form");
+    [["noticias", "noticias.criar", "noticias.editar", "noticias.excluir"],
+     ["exposicoes", "exposicoes.criar", "exposicoes.gerenciar", "exposicoes.gerenciar"],
+     ["atividades-culturais", "atividades.criar", "atividades.gerenciar", "atividades.gerenciar"],
+     ["oficinas", "oficinas.criar", "oficinas.gerenciar", "oficinas.gerenciar"],
+     ["excursoes", "agendamentos.gerenciar", "agendamentos.gerenciar", "agendamentos.gerenciar"],
+     ["contatos", "contatos.gerenciar", "contatos.gerenciar", "contatos.gerenciar"]
+    ].forEach(([type, criar, editar, excluir]) => {
+      esconderSem(criar, `#painel-${type} .section-header a.more-button`);
+      esconderSem(editar, `#painel-${type} .panel-actions a[href*="?edit="]`);
+      esconderSem(excluir, `#painel-${type} [data-delete-slug]`);
+    });
+    document.querySelectorAll("[data-painel-ir]").forEach(b=>b.onclick=()=>{location.href=b.dataset.painelIr==="painel-acesso"?"/acesso/painel":"/configuracoes/"+b.dataset.painelIr.replace("painel-","")}); if(secaoUrl){const alias={blog:"noticias",agendamentos:"excursoes",atividades:"atividades-culturais",fotos:"fotos"}; const alvo="painel-"+(alias[secaoUrl]||secaoUrl); document.querySelector(".painel-grade")?.remove(); document.querySelector(".page-intro")?.remove(); document.querySelectorAll(".panel-section").forEach(sec=>{if(sec.id!==alvo) sec.remove()}); const voltar=document.createElement("button"); voltar.type="button"; voltar.className="more-button"; voltar.textContent="← Voltar aos quadrados"; voltar.onclick=()=>{location.href="/configuracoes"}; document.getElementById("logoutButton")?.after(voltar); if(!document.querySelector(".panel-section")){const aviso=document.createElement("p");aviso.className="empty-state";aviso.textContent="Seu acesso não tem permissão para esta parte do painel.";voltar.after(aviso);}} else {document.querySelectorAll(".panel-section").forEach(sec=>sec.remove());}
     document.querySelectorAll("[data-autor-foto]").forEach((input) => {
       input.onchange = async () => {
         const file = input.files[0]; if (!file) return;
@@ -1280,11 +1451,16 @@ async function renderPainel() {
         const type = button.dataset.deleteType;
         const slug = button.dataset.deleteSlug;
         if (!window.confirm("Excluir este conteúdo do site?")) return;
-        await fetch(`/api/content?type=${encodeURIComponent(type)}&slug=${encodeURIComponent(slug)}`, {
+        const resposta = await fetch(`/api/content?type=${encodeURIComponent(type)}&slug=${encodeURIComponent(slug)}`, {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: session.password || "" })
+          body: JSON.stringify({ email: session.email || "", password: session.password || "" })
         }).catch(() => null);
+        if (resposta && !resposta.ok) {
+          const dados = await resposta.json().catch(() => ({}));
+          window.alert(dados.error || "Não foi possível excluir. Tente de novo.");
+          return;
+        }
         deleteLocalItem(type, slug);
         draw();
       };
@@ -1370,7 +1546,7 @@ async function renderPainel() {
           legenda: document.getElementById("galeriaLegenda").value.trim(),
           creditos: document.getElementById("galeriaCreditos").value.trim()
         };
-        await salvarGaleria(session, [...galeriaAtuais(), foto]);
+        await salvarGaleria(session, [...galeriaAtuais(), foto], "criar");
         draw();
       } catch (error) {
         status.textContent = error.message || "Não foi possível adicionar a foto.";
@@ -1383,12 +1559,12 @@ async function renderPainel() {
   draw();
 }
 
-async function saveHistoriaItem(session, item) {
+async function saveHistoriaItem(session, item, acao = "gerenciar") {
   const password = session.password || "";
   const response = await fetch("/api/content?type=noticias", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password, item })
+    body: JSON.stringify({ email: session.email || "", password, item, acao })
   }).catch(() => null);
   const data = response ? await response.json().catch(() => ({})) : {};
   if (response?.ok) {
@@ -1401,7 +1577,7 @@ async function saveHistoriaItem(session, item) {
     const verify = await fetch("/api/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password })
+      body: JSON.stringify({ email: session.email || "", password })
     }).catch(() => null);
     if (!verify?.ok) throw new Error("Sessão expirada ou login não configurado na Vercel. Entre novamente pela área do funcionário.");
     clearDeleted("noticias", item.slug);
@@ -1433,9 +1609,284 @@ function historiaFormItem(key, content, imageUrl) {
   };
 }
 
-function renderEditarHistoria() {
-  const session = requireAuth("admin");
+
+// /acesso/painel — criar acessos do painel do funcionário e gerenciar as
+// permissões de cada um, com o botão elástico em cada permissão.
+function permissoesFormHtml(selecionadas = [], adminGeral = false) {
+  return `
+    <div class="acesso-presets">
+      <div class="acesso-preset">
+        <div>
+          <strong>Tudo</strong>
+          <p>Marca todas as permissões de uma vez.</p>
+        </div>
+        <button type="button" class="more-button" data-marcar-tudo>Marcar tudo</button>
+      </div>
+      <div class="acesso-preset">
+        <div>
+          <strong>Admin geral</strong>
+          <p>Acesso total: pode tudo, incluindo criar e gerenciar acessos.</p>
+        </div>
+        ${toggleElasticoHtml({ classe: "toggle-admin-geral", checked: adminGeral, rotulo: "Admin geral", attrs: "data-admin-geral" })}
+      </div>
+    </div>
+    ${PERMISSOES_GRUPOS.map(([grupo, itens]) => `
+      <fieldset class="acesso-grupo">
+        <legend>${escapeHtml(grupo)}</legend>
+        ${itens.map(([chave, rotulo]) => `
+          <div class="acesso-permissao">
+            <span>${escapeHtml(rotulo)}</span>
+            ${toggleElasticoHtml({ checked: adminGeral || selecionadas.includes(chave), rotulo, attrs: `data-permissao="${chave}"` })}
+          </div>`).join("")}
+      </fieldset>`).join("")}`;
+}
+
+function ligarPermissoesForm(container) {
+  const toggles = [...container.querySelectorAll("[data-permissao]")];
+  const adminToggle = container.querySelector("[data-admin-geral]");
+  toggles.forEach((toggle) => ligarToggleElastico(toggle, (ligado) => {
+    // Desligou qualquer permissão: deixa de ser admin geral.
+    if (!ligado && adminToggle?.getAttribute("aria-checked") === "true") {
+      adminToggle._setToggle(false);
+    }
+  }));
+  if (adminToggle) {
+    ligarToggleElastico(adminToggle, (ligado) => {
+      if (ligado) toggles.forEach((toggle) => toggle._setToggle(true));
+    });
+  }
+  container.querySelector("[data-marcar-tudo]")?.addEventListener("click", () => {
+    toggles.forEach((toggle) => toggle._setToggle(true));
+  });
+}
+
+function coletarPermissoesForm(container) {
+  const adminGeral = container.querySelector("[data-admin-geral]")?.getAttribute("aria-checked") === "true";
+  const permissoes = [...container.querySelectorAll("[data-permissao]")]
+    .filter((toggle) => toggle.getAttribute("aria-checked") === "true")
+    .map((toggle) => toggle.dataset.permissao);
+  return { admin_geral: adminGeral, permissoes: adminGeral ? [...TODAS_PERMISSOES] : permissoes };
+}
+
+async function renderAcessoPainel() {
+  const session = requireAuth();
   if (!session) return;
+  const podeCriar = temPermissao(session, "acessos.criar");
+  const podeGerenciar = temPermissao(session, "acessos.gerenciar");
+  if (!podeCriar && !podeGerenciar) return renderSemPermissao();
+
+  let usuarios = [];
+
+  const chamarAcessos = async (action, extra = {}) => {
+    const response = await fetch("/api/acessos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: session.email || "", password: session.password || "", action, ...extra })
+    }).catch(() => null);
+    const data = response ? await response.json().catch(() => ({})) : {};
+    if (!response?.ok) throw new Error(data.error || "Não foi possível salvar. Tente de novo.");
+    return data;
+  };
+
+  chrome(`
+    <section class="page-shell">
+      <a class="back-link" href="/configuracoes">‹ Voltar para o painel</a>
+      <span class="eyebrow">Área do funcionário</span>
+      <h1>Acessos do painel</h1>
+      <p class="page-intro">Crie um acesso com e-mail e senha para cada pessoa da equipe e escolha o que cada um pode fazer no painel. Arraste o botão elástico para ligar ou desligar cada permissão.</p>
+      <p class="form-status" id="acessoStatus" role="status" hidden></p>
+      <div id="acessoCriar"></div>
+      <div id="acessoLista"></div>
+    </section>`);
+
+  const status = document.getElementById("acessoStatus");
+  const mostrarStatus = (texto) => {
+    status.hidden = false;
+    status.textContent = texto;
+  };
+
+  const desenharCriar = () => {
+    const area = document.getElementById("acessoCriar");
+    if (!podeCriar) {
+      area.innerHTML = "";
+      return;
+    }
+    area.innerHTML = `
+      <form class="admin-form acesso-form" id="acessoCriarForm">
+        <h2>Criar acesso</h2>
+        <div class="form-grid">
+          <label>Nome<input id="novoAcessoNome" required placeholder="Nome da pessoa" autocomplete="off" /></label>
+          <label>E-mail<input id="novoAcessoEmail" type="email" required placeholder="pessoa@email.com" autocomplete="off" /></label>
+        </div>
+        <label>Senha<input id="novoAcessoSenha" type="password" required minlength="6" placeholder="Pelo menos 6 caracteres" autocomplete="new-password" /></label>
+        ${permissoesFormHtml()}
+        <button class="primary-button submit-button" type="submit" id="acessoCriarSubmit">Criar acesso ${icon("arrow", 17)}</button>
+      </form>`;
+    const form = document.getElementById("acessoCriarForm");
+    ligarPermissoesForm(form);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = document.getElementById("acessoCriarSubmit");
+      submit.disabled = true;
+      try {
+        const { admin_geral, permissoes } = coletarPermissoesForm(form);
+        const data = await chamarAcessos("criar", {
+          nome: document.getElementById("novoAcessoNome").value.trim(),
+          novoEmail: document.getElementById("novoAcessoEmail").value.trim(),
+          novaSenha: document.getElementById("novoAcessoSenha").value,
+          admin_geral,
+          permissoes
+        });
+        usuarios = data.usuarios || usuarios;
+        mostrarStatus("Acesso criado. A pessoa já pode entrar no painel com esse e-mail e senha.");
+        desenharCriar();
+        desenharLista();
+      } catch (error) {
+        mostrarStatus(error.message || "Não foi possível criar o acesso.");
+        submit.disabled = false;
+      }
+    });
+  };
+
+  const desenharLista = () => {
+    const area = document.getElementById("acessoLista");
+    if (!podeGerenciar) {
+      area.innerHTML = "";
+      return;
+    }
+    area.innerHTML = `
+      <h2 class="acesso-lista-titulo">Acessos criados</h2>
+      ${usuarios.length ? `<div class="acesso-cards">${usuarios.map((usuario) => {
+        const souEu = session.role === "funcionario" && usuario.email === session.email;
+        return `
+        <article class="acesso-card ${usuario.ativo ? "" : "desativado"}" data-acesso-card="${escapeHtml(usuario.id)}">
+          <div class="acesso-card-topo">
+            <div>
+              <strong>${escapeHtml(usuario.nome || "Sem nome")}</strong>
+              <span>${escapeHtml(usuario.email)}</span>
+              <span class="acesso-card-meta">${usuario.ativo ? "Ativo" : "Desativado"}${usuario.admin_geral ? " · Admin geral" : ""}${souEu ? " · Seu acesso" : ""}${usuario.criado_em ? ` · criado em ${formatDate(usuario.criado_em)}` : ""}</span>
+            </div>
+            <div class="acesso-card-ativo">
+              <span>${usuario.ativo ? "Ativado" : "Desativado"}</span>
+              ${toggleElasticoHtml({
+                checked: usuario.ativo,
+                rotulo: `${usuario.ativo ? "Desativar" : "Ativar"} acesso de ${usuario.nome || usuario.email}`,
+                attrs: `data-acesso-ativo="${escapeHtml(usuario.id)}" ${souEu ? "disabled" : ""}`
+              })}
+            </div>
+          </div>
+          <div class="acesso-chips">
+            ${usuario.admin_geral
+              ? '<span class="acesso-chip destaque">Admin geral — pode tudo</span>'
+              : (usuario.permissoes?.length
+                ? usuario.permissoes.map((permissao) => `<span class="acesso-chip">${escapeHtml(PERMISSAO_ROTULO[permissao] || permissao)}</span>`).join("")
+                : '<span class="acesso-chip">Nenhuma permissão</span>')}
+          </div>
+          <div class="panel-actions">
+            <button type="button" data-acesso-editar="${escapeHtml(usuario.id)}">Editar</button>
+          </div>
+          <div data-acesso-edicao="${escapeHtml(usuario.id)}" hidden></div>
+        </article>`;
+      }).join("")}</div>` : '<p class="empty-state">Nenhum acesso criado ainda.</p>'}`;
+
+    area.querySelectorAll("[data-acesso-ativo]").forEach((toggle) => {
+      ligarToggleElastico(toggle, async (ligado) => {
+        try {
+          const data = await chamarAcessos(ligado ? "ativar" : "desativar", { id: toggle.dataset.acessoAtivo });
+          usuarios = data.usuarios || usuarios;
+          mostrarStatus(ligado ? "Acesso ativado." : "Acesso desativado. A pessoa não consegue mais entrar.");
+          desenharLista();
+          return true;
+        } catch (error) {
+          mostrarStatus(error.message || "Não foi possível salvar. Tente de novo.");
+          return false;
+        }
+      });
+    });
+
+    area.querySelectorAll("[data-acesso-editar]").forEach((botao) => {
+      botao.onclick = () => {
+        const usuario = usuarios.find((item) => item.id === botao.dataset.acessoEditar);
+        const edicao = area.querySelector(`[data-acesso-edicao="${CSS.escape(botao.dataset.acessoEditar)}"]`);
+        if (!usuario || !edicao) return;
+        if (!edicao.hidden) {
+          edicao.hidden = true;
+          edicao.innerHTML = "";
+          return;
+        }
+        const souEu = session.role === "funcionario" && usuario.email === session.email;
+        edicao.innerHTML = `
+          <form class="admin-form acesso-form" data-acesso-editar-form>
+            <div class="form-grid">
+              <label>Nome<input name="nome" required value="${escapeHtml(usuario.nome || "")}" autocomplete="off" /></label>
+              <label>E-mail<input name="email" type="email" required value="${escapeHtml(usuario.email)}" autocomplete="off" /></label>
+            </div>
+            <label>Nova senha (só se quiser trocar)<input name="senha" type="password" minlength="6" placeholder="Deixe vazio para manter a atual" autocomplete="new-password" /></label>
+            ${permissoesFormHtml(usuario.permissoes || [], usuario.admin_geral === true)}
+            <div class="acesso-edicao-botoes">
+              <button class="primary-button" type="submit">Salvar</button>
+              <button type="button" class="more-button" data-acesso-cancelar>Cancelar</button>
+              ${souEu ? "" : '<button type="button" class="more-button acesso-excluir" data-acesso-excluir>Excluir acesso</button>'}
+            </div>
+          </form>`;
+        edicao.hidden = false;
+        const form = edicao.querySelector("[data-acesso-editar-form]");
+        ligarPermissoesForm(form);
+        form.querySelector("[data-acesso-cancelar]").onclick = () => {
+          edicao.hidden = true;
+          edicao.innerHTML = "";
+        };
+        form.querySelector("[data-acesso-excluir]")?.addEventListener("click", async () => {
+          if (!window.confirm(`Excluir o acesso de ${usuario.nome || usuario.email}? A pessoa não vai mais conseguir entrar.`)) return;
+          try {
+            const data = await chamarAcessos("excluir", { id: usuario.id });
+            usuarios = data.usuarios || usuarios;
+            mostrarStatus("Acesso excluído.");
+            desenharLista();
+          } catch (error) {
+            mostrarStatus(error.message || "Não foi possível excluir. Tente de novo.");
+          }
+        });
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const submit = form.querySelector('[type="submit"]');
+          submit.disabled = true;
+          try {
+            const { admin_geral, permissoes } = coletarPermissoesForm(form);
+            const data = await chamarAcessos("editar", {
+              id: usuario.id,
+              nome: form.nome.value.trim(),
+              novoEmail: form.email.value.trim(),
+              novaSenha: form.senha.value,
+              admin_geral,
+              permissoes
+            });
+            usuarios = data.usuarios || usuarios;
+            mostrarStatus("Acesso atualizado.");
+            desenharLista();
+          } catch (error) {
+            mostrarStatus(error.message || "Não foi possível salvar. Tente de novo.");
+            submit.disabled = false;
+          }
+        });
+      };
+    });
+  };
+
+  desenharCriar();
+  try {
+    const data = await chamarAcessos("listar");
+    usuarios = data.usuarios || [];
+  } catch (error) {
+    mostrarStatus(error.message || "Não foi possível carregar os acessos.");
+  }
+  desenharLista();
+}
+
+function renderEditarHistoria() {
+  const session = requireAuth();
+  if (!session) return;
+  if (!temPermissao(session, "historias.gerenciar")) return renderSemPermissao();
   const key = HISTORIAS[params.get("historia")] ? params.get("historia") : "museu";
   const info = HISTORIAS[key];
   let current = historiaFromItem(historiaItemFromCache(key), info.padrao) || info.padrao;
@@ -1613,8 +2064,9 @@ function conteudosFormItem(textos) {
 }
 
 function renderEditarConteudos() {
-  const session = requireAuth("admin");
+  const session = requireAuth();
   if (!session) return;
+  if (!temPermissao(session, "conteudos.gerenciar")) return renderSemPermissao();
   let current = conteudosAtuais();
   let dirty = false;
 
@@ -1787,10 +2239,10 @@ function popupsFormItem(lista) {
 // Salva a lista de popups. Mídia nova (data URL) sobe para o Storage pelo
 // campo photos da API: primeiro salva com marcadores, troca pelos links
 // retornados e salva de novo, para o JSON guardar só URL, nunca base64.
-async function salvarPopups(session, lista) {
+async function salvarPopups(session, lista, acao = "gerenciar") {
   const pendentes = lista.filter((popup) => String(popup.media).startsWith("data:"));
   if (!pendentes.length) {
-    await saveHistoriaItem(session, popupsFormItem(lista));
+    await saveHistoriaItem(session, popupsFormItem(lista), acao);
     return lista;
   }
   const comMarcadores = lista.map((popup) => String(popup.media).startsWith("data:")
@@ -1798,7 +2250,7 @@ async function salvarPopups(session, lista) {
     : popup);
   const item = popupsFormItem(comMarcadores);
   item.photos = pendentes.map((popup) => popup.media);
-  const saved = await saveHistoriaItem(session, item);
+  const saved = await saveHistoriaItem(session, item, acao);
   const urls = Array.isArray(saved?.photos) ? saved.photos : [];
   const subiu = urls.length === pendentes.length && urls.every((url) => url && !String(url).startsWith("data:"));
   if (!subiu) {
@@ -1809,7 +2261,7 @@ async function salvarPopups(session, lista) {
   const final = lista.map((popup) => String(popup.media).startsWith("data:")
     ? { ...popup, media: urls[pendentes.indexOf(popup)] }
     : popup);
-  await saveHistoriaItem(session, popupsFormItem(final));
+  await saveHistoriaItem(session, popupsFormItem(final), acao);
   return final;
 }
 
@@ -1825,9 +2277,10 @@ function popupPeriodoTexto(popup) {
 }
 
 function renderEditarPopup() {
-  const session = requireAuth("admin");
+  const session = requireAuth();
   if (!session) return;
   const id = params.get("id") || "";
+  if (!temPermissao(session, id ? "popups.gerenciar" : "popups.criar")) return renderSemPermissao();
   let lista = popupsAtuais();
   let atual = lista.find((popup) => popup.id === id) || null;
   let dirty = false;
@@ -1917,7 +2370,7 @@ function renderEditarPopup() {
         const novaLista = atual
           ? lista.map((item) => item.id === popup.id ? popup : item)
           : [popup, ...lista];
-        lista = await salvarPopups(session, novaLista);
+        lista = await salvarPopups(session, novaLista, atual ? "gerenciar" : "criar");
         atual = lista.find((item) => item.id === popup.id) || popup;
         dirty = false;
         showStatus("Popup salvo. Ele já vale para quem abrir o site.");
@@ -1985,10 +2438,10 @@ function galeriaFormItem(lista) {
 
 // Igual aos popups: foto nova (data URL) sobe para o Storage pelo campo
 // photos da API e o JSON guarda só a URL, nunca base64.
-async function salvarGaleria(session, lista) {
+async function salvarGaleria(session, lista, acao = "gerenciar") {
   const pendentes = lista.filter((foto) => String(foto.foto).startsWith("data:"));
   if (!pendentes.length) {
-    await saveHistoriaItem(session, galeriaFormItem(lista));
+    await saveHistoriaItem(session, galeriaFormItem(lista), acao);
     return lista;
   }
   const comMarcadores = lista.map((foto) => String(foto.foto).startsWith("data:")
@@ -1996,7 +2449,7 @@ async function salvarGaleria(session, lista) {
     : foto);
   const item = galeriaFormItem(comMarcadores);
   item.photos = pendentes.map((foto) => foto.foto);
-  const saved = await saveHistoriaItem(session, item);
+  const saved = await saveHistoriaItem(session, item, acao);
   const urls = Array.isArray(saved?.photos) ? saved.photos : [];
   const subiu = urls.length === pendentes.length && urls.every((url) => url && !String(url).startsWith("data:"));
   if (!subiu) {
@@ -2006,7 +2459,7 @@ async function salvarGaleria(session, lista) {
   const final = lista.map((foto) => String(foto.foto).startsWith("data:")
     ? { ...foto, foto: urls[pendentes.indexOf(foto)] }
     : foto);
-  await saveHistoriaItem(session, galeriaFormItem(final));
+  await saveHistoriaItem(session, galeriaFormItem(final), acao);
   return final;
 }
 
@@ -2225,7 +2678,7 @@ function publicacoesFormItem(lista) {
 
 // Capa/PDF novos (data URL) sobem para o Storage pelo campo photos da API e o
 // JSON guarda só a URL, nunca base64. Igual a popups e galeria.
-async function salvarPublicacoes(session, lista) {
+async function salvarPublicacoes(session, lista, acao = "gerenciar") {
   // Envia capa, imagens e PDF UM POR VEZ: juntos em base64 estouram o
   // limite de tamanho da Vercel (~4,5 MB) e nada salva.
   const pendentes = [];
@@ -2246,7 +2699,7 @@ async function salvarPublicacoes(session, lista) {
       imagens: (livro.imagens || []).filter((url) => !String(url).startsWith("data:"))
     })));
     item.photos = [pendente.valor];
-    const saved = await saveHistoriaItem(session, item);
+    const saved = await saveHistoriaItem(session, item, acao);
     const url = Array.isArray(saved?.photos) ? saved.photos[0] : "";
     if (!url || String(url).startsWith("data:")) {
       throw new Error("Um arquivo do livro não subiu. Tente de novo ou use o link do arquivo.");
@@ -2255,15 +2708,16 @@ async function salvarPublicacoes(session, lista) {
     if (pendente.campo === "imagens") alvo.imagens[pendente.indice] = url;
     else alvo[pendente.campo] = url;
   }
-  await saveHistoriaItem(session, publicacoesFormItem(final));
+  await saveHistoriaItem(session, publicacoesFormItem(final), acao);
   return final;
 }
 
 function renderEditarPublicacao() {
-  const session = requireAuth("admin");
+  const session = requireAuth();
   if (!session) return;
   const editSlug = params.get("edit") || "";
   const existing = editSlug ? publicacoesAtuais().find((livro) => livro.slug === editSlug) : null;
+  if (!temPermissao(session, existing ? "publicacoes.gerenciar" : "publicacoes.criar")) return renderSemPermissao();
   chrome(`
     <section class="page-shell narrow">
       <a class="back-link" href="painel-funcionario.html">‹ Voltar para o painel</a>
@@ -2371,7 +2825,7 @@ function renderEditarPublicacao() {
       const novaLista = existing
         ? lista.map((item) => item.slug === existing.slug ? livro : item)
         : [livro, ...lista];
-      await salvarPublicacoes(session, novaLista);
+      await salvarPublicacoes(session, novaLista, existing ? "gerenciar" : "criar");
       window.location.href = `blib-digital/${encodeURIComponent(livro.slug)}`;
     } catch (error) {
       status.textContent = error.message || "Não foi possível salvar o livro.";
@@ -2598,6 +3052,7 @@ else if (page.startsWith("detail:")) renderDetail(page.split(":")[1]);
 else if (page.startsWith("form:")) renderForm(page.split(":")[1]);
 else if (page === "login") renderLogin();
 else if (page === "painel") renderPainel();
+else if (page === "acesso-painel") renderAcessoPainel();
 else if (page === "como-uso") renderComoUso();
 else if (page === "sso") { if(location.pathname.includes("introducao")) renderSsoIntroducao(); else renderSso(); }
 else if (page === "editar-historia") renderEditarHistoria();

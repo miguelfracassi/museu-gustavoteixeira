@@ -89,7 +89,7 @@ function renderContato() {
     const response = await fetch("/api/content?type=contatos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: session && !isSecretaria(session) ? session.password || "" : "", item })
+      body: JSON.stringify({ email: session?.email || "", password: session?.password || "", item })
     }).catch(() => null);
     saveLocalItem("contatos", item);
     if (response?.ok) {

@@ -22,10 +22,11 @@ const HISTORIA_SLUGS = ["historia-do-museu", "historia-do-gustavo-teixeira", "ex
 const CONTEUDOS_SLUG = "conteudos-do-site";
 const POPUPS_SLUG = "popups-do-site";
 const SENHAS_SLUG = "senhas-funcionarios";
+const ACESSOS_SLUG = "acessos-funcionarios";
 const GALERIA_SLUG = "galeria-de-fotos";
 const PUBLICACOES_SLUG = "publicacoes-biblioteca";
 const AUTORES_SLUG = "fotos-autores";
-const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG, GALERIA_SLUG, PUBLICACOES_SLUG, AUTORES_SLUG];
+const RESERVED_NOTICIA_SLUGS = [...HISTORIA_SLUGS, CONTEUDOS_SLUG, POPUPS_SLUG, SENHAS_SLUG, ACESSOS_SLUG, GALERIA_SLUG, PUBLICACOES_SLUG, AUTORES_SLUG];
 const isHistoriaSlug = (slug) => HISTORIA_SLUGS.includes(slug);
 const isReservedNoticiaSlug = (slug) => RESERVED_NOTICIA_SLUGS.includes(slug);
 const publicItems = (type, items) => type === "noticias" ? items.filter((item) => !isReservedNoticiaSlug(item.slug)) : items;
@@ -262,12 +263,18 @@ async function fetchItems(type) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
+      let sessionEmail = "";
       let sessionPassword = "";
-      try { sessionPassword = JSON.parse(window.localStorage.getItem("museu-funcionario") || window.sessionStorage.getItem("museu-funcionario") || "{}").password || ""; } catch {}
+      try {
+        const sessao = JSON.parse(window.localStorage.getItem("museu-funcionario") || window.sessionStorage.getItem("museu-funcionario") || "{}");
+        sessionEmail = sessao.email || "";
+        sessionPassword = sessao.password || "";
+      } catch {}
       const response = await fetch(`/api/content?type=${encodeURIComponent(type)}`, {
         cache: "no-store",
         signal: controller.signal,
-        headers: sessionPassword && (type === "contatos" || type === "excursoes") ? { "x-admin-password": sessionPassword } : {}
+        headers: sessionPassword && (type === "contatos" || type === "excursoes")
+          ? { "x-admin-email": sessionEmail, "x-admin-password": sessionPassword } : {}
       });
       clearTimeout(timer);
       if (response.ok) {
