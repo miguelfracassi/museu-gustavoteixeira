@@ -1322,3 +1322,9 @@ img.popup-media { background: transparent; }
 .dark-band{background:#D9A631!important;color:#111}
 .dark-band h2,.dark-band p,.dark-band .eyebrow{color:#111!important}
 .site-footer{border-top:6px solid #D9A631}
+
+/* Status: verde aberto, vermelho fechado */
+.status-pill.is-open{color:#16833a!important;border-color:#bfe3cf!important;background:#f2fbf5!important}
+.status-pill.is-closed{color:#d90416!important;border-color:#f3c2c6!important;background:#fff5f5!important}
+.menu-hours strong.is-open{color:#35d461!important}
+.menu-hours strong.is-closed{color:#ff5964!important}
