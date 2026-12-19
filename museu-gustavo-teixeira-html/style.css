@@ -1593,3 +1593,7 @@ button.rep-bloco:active{transform:scale(.985)}
 .rep-registro-item div{display:grid;gap:4px}
 @media(max-width:560px){.rep-codigo input{width:56px;height:68px}.rep-bloco{padding:26px 22px}.rep-bloco-rotulo{font-size:1.6rem}.rep-relogio{font-size:2.4rem}.rep-registro-item img{width:92px;height:92px}}
 @media (prefers-reduced-motion:reduce){.rep-card,.rep-bloco,.rep-hoje-item,.rep-camera,.rep-registro-dia{animation:none}.rep-codigo.rep-tremer{animation:none}}
+
+/* Ícones sem animação */
+.blog-mais-icone,.blog-btn svg{transition:none!important}
+.blog-mais-menu button:hover .blog-mais-icone,.blog-btn:hover svg{transform:none!important}
