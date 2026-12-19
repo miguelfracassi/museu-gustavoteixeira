@@ -1332,3 +1332,5 @@ img.popup-media { background: transparent; }
 .news-filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.news-filters input,.news-filters select{padding:10px;border:1px solid #ccc;border-radius:8px}
 
 .news-filters-box{margin:12px 0;border:1px solid #e5e5e5;border-radius:10px;padding:10px 14px;background:#fafafa}.news-filters-box summary{cursor:pointer;font-weight:600;font-size:.95rem}.news-filters{margin:10px 0 4px}
+
+.news-filters-box{display:inline-block;padding:6px 12px}.news-filters-box summary{display:flex;align-items:center;gap:6px;font-size:.85rem;list-style:none}.news-filters-box summary::-webkit-details-marker{display:none}.news-filters select,.news-filters input{padding:6px 8px;font-size:.85rem}
