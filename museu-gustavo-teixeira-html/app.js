@@ -579,7 +579,8 @@ async function renderList(type, refreshed = false) {
   const [titleKey, introKey] = LIST_INFO[type];
   const c = conteudosAtuais();
   const items = publicItems(type, initialItems(type));
-  const filtros = type === "noticias" ? `<details class="news-filters-box"><summary><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filtrar por:</summary><div class="news-filters"><select id="newsTagFilter"><option value="todas">Todas</option><option value="cultura">Cultura</option><option value="museu">Museu</option></select><select id="newsOrder"><option value="novas">Mais novas</option><option value="antigas">Mais antigas</option></select><label>Data inicial<input id="newsDateStart" type="date" /></label><label>Data final<input id="newsDateEnd" type="date" /></label></div></details><div id="newsGrid">${grid(type, items)}</div>` : grid(type, items);
+  const buscaSalva = type === "noticias" ? (window.__museuNewsSearch || "") : "";
+  const filtros = type === "noticias" ? `<div class="news-tools"><details class="news-filters-box"><summary><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filtrar por:</summary><div class="news-filters"><select id="newsTagFilter"><option value="todas">Todas</option><option value="cultura">Cultura</option><option value="museu">Museu</option></select><select id="newsOrder"><option value="novas">Mais novas</option><option value="antigas">Mais antigas</option></select><label>Data inicial<input id="newsDateStart" type="date" /></label><label>Data final<input id="newsDateEnd" type="date" /></label></div></details><div class="news-search${buscaSalva ? " open" : ""}" id="newsSearchBox"><button type="button" id="newsSearchToggle" aria-label="Pesquisar notícias" aria-expanded="${buscaSalva ? "true" : "false"}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button><input id="newsSearchInput" type="search" placeholder="Pesquisar notícia..." aria-label="Pesquisar notícia" value="${escapeHtml(buscaSalva)}" /><button type="button" id="newsSearchClose" aria-label="Fechar pesquisa"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div id="newsGrid">${grid(type, items)}</div>` : grid(type, items);
   chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1 data-conteudo="${titleKey}">${escapeHtml(c[titleKey])}</h1><p class="page-intro" data-conteudo="${introKey}">${escapeHtml(c[introKey])}</p>${filtros}</section>`);
   if (type === "noticias") {
     const aplicar = () => {
@@ -587,11 +588,22 @@ async function renderList(type, refreshed = false) {
       const ordem = document.getElementById("newsOrder").value;
       const ini = document.getElementById("newsDateStart").value;
       const fim = document.getElementById("newsDateEnd").value;
-      let lista = items.filter((i) => (tag === "todas" || (i.duration_text || "museu") === tag) && (!ini || (i.created_at || "").slice(0, 10) >= ini) && (!fim || (i.created_at || "").slice(0, 10) <= fim));
+      const normalizar = (t) => String(t || "").replace(/<[^>]*>/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const busca = normalizar(document.getElementById("newsSearchInput").value).trim();
+      window.__museuNewsSearch = document.getElementById("newsSearchInput").value;
+      let lista = items.filter((i) => (tag === "todas" || (i.duration_text || "museu") === tag) && (!ini || (i.created_at || "").slice(0, 10) >= ini) && (!fim || (i.created_at || "").slice(0, 10) <= fim) && (!busca || normalizar([i.title, i.description, i.author].join(" ")).includes(busca)));
       lista.sort((a, b) => ordem === "novas" ? String(b.created_at || "").localeCompare(String(a.created_at || "")) : String(a.created_at || "").localeCompare(String(b.created_at || "")));
       document.getElementById("newsGrid").innerHTML = grid(type, lista);
     };
     ["newsTagFilter", "newsOrder", "newsDateStart", "newsDateEnd"].forEach((id) => document.getElementById(id).onchange = aplicar);
+    const caixaBusca = document.getElementById("newsSearchBox");
+    const campoBusca = document.getElementById("newsSearchInput");
+    const botaoBusca = document.getElementById("newsSearchToggle");
+    botaoBusca.onclick = () => { caixaBusca.classList.add("open"); botaoBusca.setAttribute("aria-expanded", "true"); window.setTimeout(() => campoBusca.focus(), 180); };
+    document.getElementById("newsSearchClose").onclick = () => { campoBusca.value = ""; window.__museuNewsSearch = ""; caixaBusca.classList.remove("open"); botaoBusca.setAttribute("aria-expanded", "false"); aplicar(); botaoBusca.focus(); };
+    campoBusca.oninput = aplicar;
+    campoBusca.onkeydown = (e) => { if (e.key === "Escape") document.getElementById("newsSearchClose").click(); };
+    if (buscaSalva) aplicar();
   }
   if (!refreshed) {
     const remote = publicItems(type, await fetchItems(type));
