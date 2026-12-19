@@ -579,7 +579,22 @@ async function renderList(type, refreshed = false) {
   const [titleKey, introKey] = LIST_INFO[type];
   const c = conteudosAtuais();
   const items = publicItems(type, initialItems(type));
-  chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1 data-conteudo="${titleKey}">${escapeHtml(c[titleKey])}</h1><p class="page-intro" data-conteudo="${introKey}">${escapeHtml(c[introKey])}</p>${grid(type, items)}</section>`);
+  const filtros = type === "noticias" ? `<div class="news-filters"><input id="newsSearch" type="search" placeholder="Pesquisar notícia" /><select id="newsTagFilter"><option value="todas">Todas</option><option value="cultura">Cultura</option><option value="museu">Museu</option></select><select id="newsOrder"><option value="novas">Mais novas</option><option value="antigas">Mais antigas</option></select><input id="newsDate" type="date" aria-label="Filtrar por data" /><button type="button" class="primary-button" id="newsSearchButton">Pesquisar</button></div><div id="newsGrid">${grid(type, items)}</div>` : grid(type, items);
+  chrome(`<section class="page-shell"><span class="eyebrow">Museu Gustavo Teixeira</span><h1 data-conteudo="${titleKey}">${escapeHtml(c[titleKey])}</h1><p class="page-intro" data-conteudo="${introKey}">${escapeHtml(c[introKey])}</p>${filtros}</section>`);
+  if (type === "noticias") {
+    const aplicar = () => {
+      const q = document.getElementById("newsSearch").value.trim().toLowerCase();
+      const tag = document.getElementById("newsTagFilter").value;
+      const ordem = document.getElementById("newsOrder").value;
+      const data = document.getElementById("newsDate").value;
+      let lista = items.filter((i) => (tag === "todas" || (i.duration_text || "museu") === tag) && (!q || (i.title + " " + (i.description || "")).toLowerCase().includes(q)) && (!data || (i.created_at || "").slice(0, 10) === data));
+      lista.sort((a, b) => ordem === "novas" ? String(b.created_at || "").localeCompare(String(a.created_at || "")) : String(a.created_at || "").localeCompare(String(b.created_at || "")));
+      document.getElementById("newsGrid").innerHTML = grid(type, lista);
+    };
+    document.getElementById("newsSearchButton").onclick = aplicar;
+    ["newsTagFilter", "newsOrder", "newsDate"].forEach((id) => document.getElementById(id).onchange = aplicar);
+    document.getElementById("newsSearch").oninput = aplicar;
+  }
   if (!refreshed) {
     const remote = publicItems(type, await fetchItems(type));
     if (remote.map((item) => item.slug).join(",") !== items.map((item) => item.slug).join(",")) renderList(type, true);
@@ -699,7 +714,7 @@ function renderForm(type) {
               </div>
             </div>
           </div>
-          <label id="otherAuthorWrap" hidden>Nome de quem publica<input id="otherAuthor" placeholder="Digite o nome" /></label>` : ""}
+          <label id="otherAuthorWrap" hidden>Nome de quem publica<input id="otherAuthor" placeholder="Digite o nome" /></label><label>Tag<select id="newsTag"><option value="museu">Museu</option><option value="cultura">Cultura</option></select></label>` : ""}
         <button class="primary-button submit-button" type="submit" id="submitButton">${isNews ? "Publicar notícia" : "Cadastrar"} ${icon("arrow", 17)}</button>
         <p class="form-status" id="formStatus" role="status" hidden></p>
       </form>
@@ -788,7 +803,7 @@ function renderForm(type) {
         description: editor.innerHTML,
         image_url: imageUrl || photos[0] || existing?.image_url || "",
         photos: isNews ? ([imageUrl, ...photos].filter(Boolean).length ? [imageUrl, ...photos].filter(Boolean) : (existing?.photos || [])) : [],
-        duration_text: isExhibition ? document.getElementById("duration").value.trim() : "",
+        duration_text: isExhibition ? document.getElementById("duration").value.trim() : (isNews ? document.getElementById("newsTag").value : ""),
         starts_at: isNews ? null : document.getElementById("startsAt").value || null,
         ends_at: isNews ? null : document.getElementById("endsAt").value || null,
         author: isNews ? (author === "Outro" ? document.getElementById("otherAuthor").value.trim() : author) : "",

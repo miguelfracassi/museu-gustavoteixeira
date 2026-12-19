@@ -1328,3 +1328,5 @@ img.popup-media { background: transparent; }
 .status-pill.is-closed{color:#d90416!important;border-color:#f3c2c6!important;background:#fff5f5!important}
 .menu-hours strong.is-open{color:#35d461!important}
 .menu-hours strong.is-closed{color:#ff5964!important}
+
+.news-filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.news-filters input,.news-filters select{padding:10px;border:1px solid #ccc;border-radius:8px}
