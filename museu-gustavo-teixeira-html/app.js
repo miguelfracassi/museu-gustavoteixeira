@@ -815,6 +815,44 @@ async function fileToDataUrl(file) {
   return canvas.toDataURL("image/jpeg", 0.84);
 }
 
+
+// Monta o item da notícia pra salvar a partir do atual, preservando slug,
+// data de criação e tudo que não foi alterado. Se a imagem/banner mudou,
+// troca a foto antiga pela nova na lista de fotos (ou coloca na frente).
+function montarItemNoticia(atual, mudancas = {}) {
+  const item = {
+    slug: atual.slug,
+    title: atual.title || "",
+    description: atual.description || "",
+    image_url: atual.image_url || "",
+    photos: Array.isArray(atual.photos) ? [...atual.photos] : [],
+    duration_text: atual.duration_text || "",
+    starts_at: atual.starts_at || null,
+    ends_at: atual.ends_at || null,
+    author: atual.author || "",
+    created_at: atual.created_at || new Date().toISOString()
+  };
+  for (const campo of ["title", "description", "duration_text", "author"]) {
+    if (mudancas[campo] !== undefined) item[campo] = mudancas[campo];
+  }
+  if (Array.isArray(mudancas.photos)) item.photos = [...mudancas.photos];
+  if (mudancas.image_url && mudancas.image_url !== atual.image_url) {
+    const antiga = atual.image_url || "";
+    const posicao = antiga ? item.photos.indexOf(antiga) : -1;
+    if (posicao >= 0) item.photos[posicao] = mudancas.image_url;
+    else item.photos.unshift(mudancas.image_url);
+    item.image_url = mudancas.image_url;
+  }
+  item.photos = [...new Set(item.photos.filter(Boolean))];
+  return item;
+}
+
+// Progresso do botão "segure para excluir": 0 a 1 conforme o tempo segurando.
+function progressoSegurar(inicio, agora, duracao = 1500) {
+  if (!inicio) return 0;
+  return Math.max(0, Math.min(1, (agora - inicio) / duracao));
+}
+
 const FORM_INFO = {
   exposicoes: ["Registrar exposição", "Cadastre foto, nome, descrição formatada, tempo de permanência e período da exposição."],
   "atividades-culturais": ["Registrar atividade cultural", "Cadastre foto, título, descrição e os dias da atividade."],
@@ -1289,6 +1327,454 @@ async function renderPainel() {
     "painel-acesso": ["acessos.criar", "acessos.gerenciar"]
   };
   const podeArea = (id) => temAlgumaPermissao(session, AREA_PERMISSOES[id] || []);
+
+  // ----- Cards de notícias (blog) com menu "Mais" e popups -----
+  const podeEditarNoticia = temPermissao(session, "noticias.editar");
+  const podeExcluirNoticia = temPermissao(session, "noticias.excluir");
+  const nomeAutor = (item) => (item.author || "").includes("Miguel") ? "Miguel Fracassi" : (item.author || "");
+  const categoriaNoticia = (item) => item.duration_text === "cultura" ? "Cultura" : item.duration_text === "museu" ? "Museu" : "";
+
+  function blogCardHtml(item) {
+    const autor = nomeAutor(item);
+    const foto = autor ? fotoAutor(autor) : "";
+    const categoria = categoriaNoticia(item);
+    const mostrarMais = podeEditarNoticia || podeExcluirNoticia;
+    return `
+      <article class="blog-card" data-blog-card="${escapeHtml(item.slug)}">
+        <a class="blog-card-media" href="noticia.html?slug=${encodeURIComponent(item.slug)}">
+          ${cardImage(item)}
+          ${categoria ? `<span class="blog-card-categoria">${categoria}</span>` : ""}
+        </a>
+        <div class="blog-card-body">
+          <h3>${escapeHtml(item.title)}</h3>
+          <div class="blog-card-meta">
+            ${autor ? `<span class="blog-card-autor">Publicado por: ${foto ? `<img class="author-photo" src="${escapeHtml(foto)}" alt="" />` : `<span class="blog-avatar">${escapeHtml(autor.trim().charAt(0).toUpperCase())}</span>`}<strong>${escapeHtml(autor)}</strong></span>` : ""}
+            <span class="blog-card-data">${icon("calendar", 16)} ${escapeHtml(formatDate(item.created_at))}</span>
+          </div>
+          ${podeEditarNoticia || mostrarMais ? `<div class="blog-card-acoes">
+            ${podeEditarNoticia ? `<button type="button" class="blog-btn" data-blog-editar="${escapeHtml(item.slug)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>` : ""}
+            ${mostrarMais ? `<div class="blog-mais-wrap">
+              <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(item.slug)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
+              <div class="blog-mais-menu" role="menu" hidden>
+                ${podeEditarNoticia ? `
+                <button type="button" role="menuitem" data-blog-opcao="publicador" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">👤</span> Mudar Publicador</button>
+                <button type="button" role="menuitem" data-blog-opcao="imagem" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">🖼️</span> Mudar Imagem</button>
+                <button type="button" role="menuitem" data-blog-opcao="categoria" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">🏷️</span> Mudar Categoria</button>` : ""}
+                ${podeExcluirNoticia ? `<button type="button" role="menuitem" class="blog-mais-excluir" data-blog-opcao="excluir" data-blog-slug="${escapeHtml(item.slug)}"><span aria-hidden="true">🗑️</span> Excluir</button>` : ""}
+              </div>
+            </div>` : ""}
+          </div>` : ""}
+        </div>
+      </article>`;
+  }
+
+  const noticiaPorSlug = (slug) => publicItems("noticias", initialItems("noticias")).find((item) => item.slug === slug);
+
+  async function salvarNoticiaBlog(atual, mudancas) {
+    const item = montarItemNoticia(atual, mudancas);
+    const resposta = await fetch("/api/content?type=noticias", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: session.email || "", password: session.password || "", item, acao: "editar" })
+    }).catch(() => null);
+    const dados = resposta ? await resposta.json().catch(() => ({})) : {};
+    if (!resposta?.ok) throw new Error(dados.error || "Não foi possível salvar. Tente de novo.");
+    const salvo = dados.item?.slug ? { ...item, ...dados.item } : item;
+    if (!salvo.created_at) salvo.created_at = atual.created_at;
+    clearDeleted("noticias", salvo.slug);
+    saveLocalItem("noticias", salvo);
+    return salvo;
+  }
+
+  // Popup genérico: entra com animação, X em cima, clique fora/Esc fecha.
+  function abrirPopupBlog(titulo, corpoHtml, grande = false) {
+    document.querySelector(".blog-popup-fundo")?.remove();
+    const fundo = document.createElement("div");
+    fundo.className = "blog-popup-fundo";
+    fundo.innerHTML = `
+      <div class="blog-popup${grande ? " grande" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(titulo)}">
+        <div class="blog-popup-topo">
+          <h2>${escapeHtml(titulo)}</h2>
+          <button type="button" class="blog-popup-x" aria-label="Fechar">×</button>
+        </div>
+        <div class="blog-popup-corpo">${corpoHtml}</div>
+      </div>`;
+    document.body.appendChild(fundo);
+    document.body.classList.add("blog-popup-aberto");
+    const fechar = () => {
+      fundo.remove();
+      document.body.classList.remove("blog-popup-aberto");
+      document.removeEventListener("keydown", aoTeclar);
+    };
+    const aoTeclar = (evento) => { if (evento.key === "Escape") fechar(); };
+    document.addEventListener("keydown", aoTeclar);
+    fundo.querySelector(".blog-popup-x").onclick = fechar;
+    fundo.addEventListener("pointerdown", (evento) => { if (evento.target === fundo) fechar(); });
+    fundo.querySelector("input, select, textarea, [contenteditable]")?.focus();
+    return { fundo, fechar };
+  }
+
+  const botoesPopup = (rotuloSalvar) => `
+    <p class="blog-popup-erro" role="alert" hidden></p>
+    <div class="blog-popup-botoes">
+      <button type="button" class="more-button" data-popup-cancelar>Cancelar</button>
+      <button type="submit" class="blog-btn blog-btn-salvar">${rotuloSalvar}</button>
+    </div>`;
+
+  // Liga o salvar de um popup simples: mostra erro sem fechar se falhar.
+  function ligarSalvarPopup(fundo, fechar, aoSalvar) {
+    const form = fundo.querySelector("form");
+    const erro = fundo.querySelector(".blog-popup-erro");
+    fundo.querySelector("[data-popup-cancelar]").onclick = fechar;
+    form.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      const salvar = form.querySelector('[type="submit"]');
+      const rotulo = salvar.textContent;
+      salvar.disabled = true;
+      salvar.textContent = "Salvando…";
+      erro.hidden = true;
+      try {
+        await aoSalvar();
+        fechar();
+        draw();
+      } catch (falha) {
+        erro.textContent = falha.message || "Não foi possível salvar. Tente de novo.";
+        erro.hidden = false;
+        salvar.disabled = false;
+        salvar.textContent = rotulo;
+      }
+    });
+  }
+
+  function popupPublicador(item) {
+    const atual = nomeAutor(item);
+    const conhecido = ["Luiz Fernando", "Miguel Fracassi"].includes(atual);
+    let escolhido = conhecido ? atual : "Outro";
+    const { fundo, fechar } = abrirPopupBlog("Mudar publicador", `
+      <form>
+        <p class="blog-popup-texto">Quem aparece como publicador de “${escapeHtml(item.title)}”?</p>
+        <div class="blog-opcoes">
+          ${["Luiz Fernando", "Miguel Fracassi", "Outro"].map((nome) => `
+            <button type="button" class="blog-opcao${escolhido === nome ? " selecionada" : ""}" data-autor-opcao="${nome}">
+              ${nome !== "Outro" && fotoAutor(nome) ? `<img class="author-photo" src="${escapeHtml(fotoAutor(nome))}" alt="" />` : `<span class="blog-avatar">${nome.charAt(0)}</span>`}
+              ${nome}
+            </button>`).join("")}
+        </div>
+        <label data-outro-wrap ${conhecido ? "hidden" : ""}>Nome de quem publica
+          <input type="text" data-outro-nome value="${conhecido ? "" : escapeHtml(atual)}" placeholder="Digite o nome" />
+        </label>
+        ${botoesPopup("Salvar publicador")}
+      </form>`);
+    fundo.querySelectorAll("[data-autor-opcao]").forEach((botao) => {
+      botao.onclick = () => {
+        escolhido = botao.dataset.autorOpcao;
+        fundo.querySelectorAll("[data-autor-opcao]").forEach((b) => b.classList.toggle("selecionada", b === botao));
+        fundo.querySelector("[data-outro-wrap]").hidden = escolhido !== "Outro";
+        if (escolhido === "Outro") fundo.querySelector("[data-outro-nome]").focus();
+      };
+    });
+    ligarSalvarPopup(fundo, fechar, async () => {
+      const autor = escolhido === "Outro" ? fundo.querySelector("[data-outro-nome]").value.trim() : escolhido;
+      if (!autor) throw new Error("Digite o nome de quem publica.");
+      await salvarNoticiaBlog(item, { author: autor });
+    });
+  }
+
+  function popupImagem(item) {
+    let novaImagem = "";
+    const { fundo, fechar } = abrirPopupBlog("Mudar imagem", `
+      <form>
+        <p class="blog-popup-texto">Troque a imagem principal (banner) de “${escapeHtml(item.title)}”.</p>
+        <img class="blog-popup-preview" data-preview src="${escapeHtml(item.image_url || "")}" alt="Imagem atual da notícia" ${item.image_url ? "" : "hidden"} />
+        <label>Nova imagem<input type="file" accept="image/*" data-nova-imagem /></label>
+        ${botoesPopup("Salvar imagem")}
+      </form>`);
+    const salvar = fundo.querySelector('[type="submit"]');
+    salvar.disabled = true;
+    fundo.querySelector("[data-nova-imagem]").onchange = async (evento) => {
+      const arquivo = evento.target.files[0];
+      if (!arquivo) return;
+      novaImagem = await fileToDataUrl(arquivo);
+      const preview = fundo.querySelector("[data-preview]");
+      preview.src = novaImagem;
+      preview.hidden = false;
+      salvar.disabled = false;
+    };
+    ligarSalvarPopup(fundo, fechar, async () => {
+      if (!novaImagem) throw new Error("Escolha a nova imagem.");
+      await salvarNoticiaBlog(item, { image_url: novaImagem });
+    });
+  }
+
+  function popupCategoria(item) {
+    let escolhida = item.duration_text === "cultura" ? "cultura" : "museu";
+    const { fundo, fechar } = abrirPopupBlog("Mudar categoria", `
+      <form>
+        <p class="blog-popup-texto">Em qual categoria “${escapeHtml(item.title)}” fica no blog?</p>
+        <div class="blog-opcoes">
+          ${[["museu", "🏛️", "Museu"], ["cultura", "🎭", "Cultura"]].map(([valor, emoji, rotulo]) => `
+            <button type="button" class="blog-opcao${escolhida === valor ? " selecionada" : ""}" data-categoria-opcao="${valor}">
+              <span aria-hidden="true">${emoji}</span> ${rotulo}
+            </button>`).join("")}
+        </div>
+        ${botoesPopup("Salvar categoria")}
+      </form>`);
+    fundo.querySelectorAll("[data-categoria-opcao]").forEach((botao) => {
+      botao.onclick = () => {
+        escolhida = botao.dataset.categoriaOpcao;
+        fundo.querySelectorAll("[data-categoria-opcao]").forEach((b) => b.classList.toggle("selecionada", b === botao));
+      };
+    });
+    ligarSalvarPopup(fundo, fechar, async () => {
+      await salvarNoticiaBlog(item, { duration_text: escolhida });
+    });
+  }
+
+  function popupExcluir(item) {
+    const { fundo, fechar } = abrirPopupBlog("Excluir publicação", `
+      <p class="blog-popup-texto grande">Você deseja excluir essa publicação?</p>
+      <p class="blog-popup-texto">“${escapeHtml(item.title)}” sai do site e não dá pra desfazer. Pra confirmar, segure o botão vermelho até ele encher.</p>
+      <p class="blog-popup-erro" role="alert" hidden></p>
+      <div class="blog-popup-botoes">
+        <button type="button" class="more-button" data-popup-cancelar>Cancelar</button>
+        <button type="button" class="blog-btn-segurar" data-segurar-excluir>
+          <span class="blog-segurar-preenchimento"></span>
+          <span class="blog-segurar-rotulo">🗑️ Segure para excluir</span>
+        </button>
+      </div>`);
+    fundo.querySelector("[data-popup-cancelar]").onclick = fechar;
+    const botao = fundo.querySelector("[data-segurar-excluir]");
+    const preenchimento = botao.querySelector(".blog-segurar-preenchimento");
+    const rotulo = botao.querySelector(".blog-segurar-rotulo");
+    const erro = fundo.querySelector(".blog-popup-erro");
+    let inicio = 0;
+    let quadro = 0;
+    let excluindo = false;
+    const parar = () => {
+      if (excluindo) return;
+      inicio = 0;
+      cancelAnimationFrame(quadro);
+      preenchimento.style.width = "0%";
+      rotulo.textContent = "🗑️ Segure para excluir";
+    };
+    const excluir = async () => {
+      excluindo = true;
+      botao.disabled = true;
+      rotulo.textContent = "Excluindo…";
+      erro.hidden = true;
+      const resposta = await fetch(`/api/content?type=noticias&slug=${encodeURIComponent(item.slug)}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: session.email || "", password: session.password || "" })
+      }).catch(() => null);
+      if (resposta && !resposta.ok) {
+        const dados = await resposta.json().catch(() => ({}));
+        erro.textContent = dados.error || "Não foi possível excluir. Tente de novo.";
+        erro.hidden = false;
+        excluindo = false;
+        botao.disabled = false;
+        parar();
+        return;
+      }
+      deleteLocalItem("noticias", item.slug);
+      fechar();
+      draw();
+    };
+    const passo = () => {
+      const progresso = progressoSegurar(inicio, performance.now(), 1500);
+      preenchimento.style.width = `${Math.round(progresso * 100)}%`;
+      rotulo.textContent = `Continue segurando… ${Math.round(progresso * 100)}%`;
+      if (progresso >= 1) { excluir(); return; }
+      quadro = requestAnimationFrame(passo);
+    };
+    const comecar = () => {
+      if (excluindo || inicio) return;
+      inicio = performance.now();
+      quadro = requestAnimationFrame(passo);
+    };
+    botao.addEventListener("pointerdown", (evento) => { evento.preventDefault(); botao.setPointerCapture?.(evento.pointerId); comecar(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((nome) => botao.addEventListener(nome, parar));
+    botao.addEventListener("contextmenu", (evento) => evento.preventDefault());
+    botao.addEventListener("keydown", (evento) => {
+      if ((evento.key === "Enter" || evento.key === " ") && !evento.repeat) { evento.preventDefault(); comecar(); }
+    });
+    botao.addEventListener("keyup", (evento) => {
+      if (evento.key === "Enter" || evento.key === " ") parar();
+    });
+  }
+
+  function popupEditar(item) {
+    const autorAtual = nomeAutor(item);
+    const conhecido = ["Luiz Fernando", "Miguel Fracassi"].includes(autorAtual);
+    let bannerNovo = "";
+    let fotos = Array.isArray(item.photos) ? [...item.photos] : [];
+    const { fundo, fechar } = abrirPopupBlog("Editar notícia", `
+      <form>
+        <label>Título<input type="text" data-campo-titulo required value="${escapeHtml(item.title)}" /></label>
+        <label>Banner (imagem principal)
+          <img class="blog-popup-preview" data-preview-banner src="${escapeHtml(item.image_url || "")}" alt="Banner atual" ${item.image_url ? "" : "hidden"} />
+          <input type="file" accept="image/*" data-campo-banner />
+        </label>
+        <div class="field-label">Descrição
+          <div class="editor">
+            <div class="editor-toolbar">
+              <button type="button" data-cmd="bold"><strong>N</strong></button>
+              <button type="button" data-cmd="italic"><em>I</em></button>
+              <button type="button" data-cmd="underline"><u>S</u></button>
+              <span class="toolbar-separator"></span>
+              <button type="button" data-bloco="P">Texto</button>
+              <button type="button" data-bloco="H2">Título grande</button>
+              <button type="button" data-bloco="H3">Título médio</button>
+              <span class="toolbar-separator"></span>
+              <button type="button" data-cmd="insertUnorderedList">• Lista</button>
+              <button type="button" data-cmd="insertOrderedList">1. Lista</button>
+            </div>
+            <div class="editor-area blog-editor" data-campo-descricao contenteditable="true" data-placeholder="Escreva a descrição aqui…"></div>
+          </div>
+        </div>
+        <div class="field-label">Fotos da notícia
+          <div class="blog-fotos" data-fotos></div>
+          <label class="blog-adicionar-fotos">Adicionar fotos<input type="file" accept="image/*" multiple data-campo-fotos /></label>
+        </div>
+        <div class="form-grid">
+          <label>Publicado por
+            <select data-campo-autor>
+              ${["Luiz Fernando", "Miguel Fracassi", "Outro"].map((nome) => `<option value="${nome}" ${(conhecido ? autorAtual : "Outro") === nome ? "selected" : ""}>${nome}</option>`).join("")}
+            </select>
+          </label>
+          <label>Categoria
+            <select data-campo-categoria>
+              <option value="museu" ${item.duration_text !== "cultura" ? "selected" : ""}>Museu</option>
+              <option value="cultura" ${item.duration_text === "cultura" ? "selected" : ""}>Cultura</option>
+            </select>
+          </label>
+        </div>
+        <label data-outro-wrap ${conhecido ? "hidden" : ""}>Nome de quem publica
+          <input type="text" data-outro-nome value="${conhecido ? "" : escapeHtml(autorAtual)}" placeholder="Digite o nome" />
+        </label>
+        ${botoesPopup("Salvar alterações")}
+      </form>`, true);
+    const editor = fundo.querySelector("[data-campo-descricao]");
+    editor.innerHTML = item.description || "";
+    fundo.querySelectorAll("[data-cmd]").forEach((botao) => {
+      botao.onclick = () => { document.execCommand(botao.dataset.cmd, false, null); editor.focus(); };
+    });
+    fundo.querySelectorAll("[data-bloco]").forEach((botao) => {
+      botao.onclick = () => { document.execCommand("formatBlock", false, botao.dataset.bloco); editor.focus(); };
+    });
+    fundo.querySelector("[data-campo-banner]").onchange = async (evento) => {
+      const arquivo = evento.target.files[0];
+      if (!arquivo) return;
+      bannerNovo = await fileToDataUrl(arquivo);
+      const preview = fundo.querySelector("[data-preview-banner]");
+      preview.src = bannerNovo;
+      preview.hidden = false;
+    };
+    const desenharFotos = () => {
+      fundo.querySelector("[data-fotos]").innerHTML = fotos.length
+        ? fotos.map((foto, indice) => `
+          <span class="blog-foto">
+            <img src="${escapeHtml(foto)}" alt="Foto ${indice + 1} da notícia" />
+            <button type="button" data-remover-foto="${indice}" aria-label="Remover foto ${indice + 1}">×</button>
+          </span>`).join("")
+        : '<span class="blog-sem-fotos">Nenhuma foto além do banner.</span>';
+      fundo.querySelectorAll("[data-remover-foto]").forEach((botao) => {
+        botao.onclick = () => { fotos.splice(Number(botao.dataset.removerFoto), 1); desenharFotos(); };
+      });
+    };
+    desenharFotos();
+    fundo.querySelector("[data-campo-fotos]").onchange = async (evento) => {
+      const arquivos = [...evento.target.files];
+      for (const arquivo of arquivos) fotos.push(await fileToDataUrl(arquivo));
+      evento.target.value = "";
+      desenharFotos();
+    };
+    fundo.querySelector("[data-campo-autor]").onchange = (evento) => {
+      fundo.querySelector("[data-outro-wrap]").hidden = evento.target.value !== "Outro";
+    };
+    ligarSalvarPopup(fundo, fechar, async () => {
+      const titulo = fundo.querySelector("[data-campo-titulo]").value.trim();
+      if (!titulo) throw new Error("Digite o título da notícia.");
+      const autorEscolhido = fundo.querySelector("[data-campo-autor]").value;
+      const autor = autorEscolhido === "Outro" ? fundo.querySelector("[data-outro-nome]").value.trim() : autorEscolhido;
+      if (!autor) throw new Error("Selecione quem está publicando a notícia.");
+      const mudancas = {
+        title: titulo,
+        description: editor.innerHTML,
+        author: autor,
+        duration_text: fundo.querySelector("[data-campo-categoria]").value,
+        photos: fotos
+      };
+      if (bannerNovo) mudancas.image_url = bannerNovo;
+      await salvarNoticiaBlog(item, mudancas);
+    });
+  }
+
+  function ligarCardsBlog() {
+    const fecharMenus = (exceto) => {
+      document.querySelectorAll(".blog-mais-wrap.aberto").forEach((wrap) => {
+        if (wrap === exceto) return;
+        wrap.classList.remove("aberto", "fixado");
+        wrap.querySelector(".blog-mais-menu").hidden = true;
+        wrap.querySelector("[data-blog-mais]").setAttribute("aria-expanded", "false");
+      });
+    };
+    const abrirMenu = (wrap, fixado) => {
+      fecharMenus(wrap);
+      wrap.classList.add("aberto");
+      if (fixado) wrap.classList.add("fixado");
+      wrap.querySelector(".blog-mais-menu").hidden = false;
+      wrap.querySelector("[data-blog-mais]").setAttribute("aria-expanded", "true");
+    };
+    const fecharMenu = (wrap) => {
+      wrap.classList.remove("aberto", "fixado");
+      wrap.querySelector(".blog-mais-menu").hidden = true;
+      wrap.querySelector("[data-blog-mais]").setAttribute("aria-expanded", "false");
+    };
+    const comHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    document.querySelectorAll(".blog-mais-wrap").forEach((wrap) => {
+      const botao = wrap.querySelector("[data-blog-mais]");
+      botao.onclick = () => {
+        if (wrap.classList.contains("fixado")) fecharMenu(wrap);
+        else abrirMenu(wrap, true);
+      };
+      if (comHover) {
+        wrap.addEventListener("mouseenter", () => abrirMenu(wrap, false));
+        wrap.addEventListener("mouseleave", () => { if (!wrap.classList.contains("fixado")) fecharMenu(wrap); });
+      }
+    });
+    if (window.__blogFecharMenus) {
+      document.removeEventListener("pointerdown", window.__blogFecharMenus);
+      document.removeEventListener("keydown", window.__blogFecharMenusTecla);
+    }
+    window.__blogFecharMenus = (evento) => {
+      if (!evento.target.closest(".blog-mais-wrap")) fecharMenus(null);
+    };
+    window.__blogFecharMenusTecla = (evento) => {
+      if (evento.key === "Escape") fecharMenus(null);
+    };
+    document.addEventListener("pointerdown", window.__blogFecharMenus);
+    document.addEventListener("keydown", window.__blogFecharMenusTecla);
+    document.querySelectorAll("[data-blog-editar]").forEach((botao) => {
+      botao.onclick = () => {
+        const item = noticiaPorSlug(botao.dataset.blogEditar);
+        if (item) popupEditar(item);
+      };
+    });
+    document.querySelectorAll("[data-blog-opcao]").forEach((botao) => {
+      botao.onclick = () => {
+        fecharMenus(null);
+        const item = noticiaPorSlug(botao.dataset.blogSlug);
+        if (!item) return;
+        const opcao = botao.dataset.blogOpcao;
+        if (opcao === "publicador") popupPublicador(item);
+        else if (opcao === "imagem") popupImagem(item);
+        else if (opcao === "categoria") popupCategoria(item);
+        else if (opcao === "excluir") popupExcluir(item);
+      };
+    });
+  }
+
   const draw = () => {
     chrome(`
       <section class="page-shell">
@@ -1393,6 +1879,16 @@ async function renderPainel() {
         </div>
         ${types.map((type) => {
           const items = publicItems(type, initialItems(type));
+          if (type === "noticias") {
+            return `
+            <div class="panel-section" id="painel-noticias">
+              <div class="section-header">
+                <h2>Notícias</h2>
+                <a class="more-button" href="${REGISTER_PAGES[type]}">+ Novo</a>
+              </div>
+              ${items.length ? `<div class="blog-cards">${items.map((item) => blogCardHtml(item)).join("")}</div>` : '<p class="empty-state">Nada cadastrado ainda.</p>'}
+            </div>`;
+          }
           return `
             <div class="panel-section" id="painel-${type}">
               <div class="section-header">
@@ -1557,6 +2053,7 @@ async function renderPainel() {
         submit.disabled = false;
       }
     });
+    ligarCardsBlog();
   };
   draw();
   await Promise.all(types.map((type) => fetchItems(type)));
