@@ -1502,3 +1502,33 @@ body.blog-popup-aberto{overflow:hidden}
 .blog-mais-menu button{white-space:nowrap;font-size:15px;padding:10px 12px;gap:12px}
 .blog-mais-icone{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;background:#fff3d6;color:#8a6a14;border-radius:3px}
 .blog-mais-excluir .blog-mais-icone{background:#ffe3e8;color:#c8102e}
+
+/* Blog do painel: moderno, institucional, simples, com animações */
+@keyframes blogCardEntra{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blogItemMenu{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+.blog-card{border:0;border-top:4px solid #D9A631;box-shadow:0 6px 24px rgba(28,24,10,.09);overflow:hidden;animation:blogCardEntra .55s cubic-bezier(.22,1,.36,1) both;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease}
+.blog-card:nth-child(2){animation-delay:.06s}.blog-card:nth-child(3){animation-delay:.12s}.blog-card:nth-child(4){animation-delay:.18s}.blog-card:nth-child(5){animation-delay:.24s}.blog-card:nth-child(n+6){animation-delay:.3s}
+.blog-card:hover{transform:translateY(-5px);box-shadow:0 16px 38px rgba(28,24,10,.16)}
+.blog-card-media .card-image,.blog-card-media .graphic-image{transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.blog-card:hover .blog-card-media .card-image,.blog-card:hover .blog-card-media .graphic-image{transform:scale(1.055)}
+.blog-card-categoria{letter-spacing:.04em;text-transform:uppercase;font-size:11px;padding:5px 10px;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.blog-card-body{padding:20px;gap:10px}
+.blog-card-body h3{font-size:1.12rem}
+.blog-btn{position:relative;overflow:hidden;letter-spacing:.01em;transition:background .3s ease,color .3s ease,transform .18s ease}
+.blog-btn:active{transform:scale(.97)}
+.blog-btn svg{transition:transform .3s cubic-bezier(.22,1.6,.36,1)}
+.blog-btn:hover svg{transform:translateY(-1px) scale(1.12)}
+.blog-mais-menu{border:0;border-top:3px solid #D9A631;box-shadow:0 22px 48px rgba(28,24,10,.22)}
+.blog-mais-menu button{animation:blogItemMenu .38s cubic-bezier(.22,1,.36,1) both;transition:background .22s ease,transform .22s ease}
+.blog-mais-menu button:nth-child(2){animation-delay:.045s}.blog-mais-menu button:nth-child(3){animation-delay:.09s}.blog-mais-menu button:nth-child(4){animation-delay:.135s}
+.blog-mais-menu button:hover{transform:translateX(3px)}
+.blog-mais-icone{transition:transform .3s cubic-bezier(.22,1.6,.36,1),background .25s ease}
+.blog-mais-menu button:hover .blog-mais-icone{transform:scale(1.12) rotate(-4deg);background:#D9A631;color:#fff}
+.blog-mais-excluir:hover .blog-mais-icone{background:#c8102e!important;color:#fff}
+.blog-popup{border-top:4px solid #D9A631}
+.blog-popup-topo h2{letter-spacing:.01em}
+.blog-popup-x{transition:transform .3s cubic-bezier(.22,1.6,.36,1),background .25s ease}
+.blog-popup-x:hover{transform:rotate(90deg)}
+.blog-opcao{transition:border-color .25s ease,background .25s ease,transform .25s ease}
+.blog-opcao:hover{transform:translateX(3px)}
+@media (prefers-reduced-motion:reduce){.blog-card,.blog-mais-menu button{animation:none}.blog-card,.blog-card-media .card-image,.blog-btn,.blog-mais-menu button,.blog-mais-icone,.blog-popup-x,.blog-opcao{transition:none}.blog-card:hover,.blog-mais-menu button:hover,.blog-opcao:hover{transform:none}}
