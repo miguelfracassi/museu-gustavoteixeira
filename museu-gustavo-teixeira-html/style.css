@@ -1660,3 +1660,9 @@ button[data-livro-opcao="excluir"] .blog-mais-icone{display:inline-grid!importan
 
 button[data-conteudo-opcao="excluir"] .blog-mais-icone,button[data-galeria-opcao="excluir"] .blog-mais-icone,button[data-popup-opcao="excluir"] .blog-mais-icone{display:inline-grid!important;place-items:center;width:auto;height:auto;background:none!important;color:#c8102e!important}
 .galeria-item.expo-indisponivel .galeria-foto-info strong,.galeria-item.expo-indisponivel .galeria-foto-info small,.galeria-faixa-foto.expo-indisponivel .galeria-foto-info strong{color:#8a8a8a!important}
+
+/* Balão de horários compacto no celular */
+@media (max-width:680px){
+  .status-dropdown{width:min(248px,calc(100vw - 28px));right:0;padding:12px 14px;font-size:13px;line-height:1.45;gap:4px}
+  .status-dropdown .status-detail{font-size:12px}
+}
