@@ -1445,6 +1445,69 @@ async function renderPainel() {
     botao.addEventListener("keyup", (evento) => { if (evento.key === "Enter" || evento.key === " ") parar(); });
   }
 
+
+  const podeGerenciarLivro = temPermissao(session, "publicacoes.gerenciar");
+  function livroCardHtml(livro) {
+    const indisponivel = Boolean(livro.indisponivel);
+    return `
+      <article class="blog-card${indisponivel ? " expo-indisponivel" : ""}">
+        <a class="blog-card-media" href="blib-digital/${encodeURIComponent(livro.slug)}">${livro.capa ? `<img class="card-image" src="${escapeHtml(livro.capa)}" alt="${escapeHtml(livro.titulo)}" loading="lazy" />` : `<div class="graphic-image" aria-hidden="true"><strong>${escapeHtml(livro.titulo)}</strong></div>`}${indisponivel ? `<span class="blog-card-categoria">Indisponível</span>` : ""}</a>
+        <div class="blog-card-body">
+          <h3>${escapeHtml(livro.titulo)}</h3>
+          <div class="blog-card-meta"><span class="blog-card-data">${escapeHtml([livro.ano, livro.avaliacaoVotos ? `${mediaAvaliacao(livro).toFixed(1).replace(".", ",")} ★ (${livro.avaliacaoVotos})` : ""].filter(Boolean).join(" · "))}</span></div>
+          <div class="blog-card-acoes">
+            ${podeGerenciarLivro ? `<a class="blog-btn" href="publicar-livro.html?edit=${encodeURIComponent(livro.slug)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</a>` : ""}
+            <div class="blog-mais-wrap">
+              <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(livro.slug)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
+              <div class="blog-mais-menu" role="menu" hidden>
+                <a role="menuitem" class="expo-menu-link" href="blib-digital/${encodeURIComponent(livro.slug)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span> Ver</a>
+                ${podeGerenciarLivro ? `<button type="button" role="menuitem" data-livro-opcao="indisponivel" data-livro-slug="${escapeHtml(livro.slug)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6A16.9 16.9 0 0 0 2 12s3.5 8 10 8c1.6 0 3-.4 4.3-1.1"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/></svg></span> ${indisponivel ? "Tornar Disponível" : "Deixar Indisponível"}</button>
+                <button type="button" role="menuitem" class="blog-mais-excluir" data-livro-opcao="excluir" data-livro-slug="${escapeHtml(livro.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span> Excluir</button>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+  function popupIndisponivelLivro(livro) {
+    const indisponivel = Boolean(livro.indisponivel);
+    const { fundo, fechar } = abrirPopupBlog(indisponivel ? "Tornar Disponível" : "Deixar Indisponível", `
+      <p class="blog-popup-texto grande"><strong>${indisponivel ? "Tornar disponível?" : "Deixar Indisponível?"}</strong></p>
+      <p class="blog-popup-texto">${indisponivel ? "A publicação volta a aparecer colorida na página. Deseja realizar essa operação mesmo?" : "O Deixar indisponível deixa a publicação na página, mas ela fica cinza, com imagem e texto cinza. Deseja realizar essa operação mesmo?"}</p>
+      <p class="blog-popup-erro" role="alert" hidden></p>
+      <div class="blog-popup-botoes">
+        <button type="button" class="blog-btn-segurar" data-segurar-indisponivel>
+          <span class="blog-segurar-preenchimento"></span>
+          <span class="blog-segurar-rotulo">${indisponivel ? "Segure pra tornar disponível" : "Segure pra deixar indisponível"}</span>
+        </button>
+      </div>`);
+    const botao = fundo.querySelector("[data-segurar-indisponivel]");
+    const preenchimento = botao.querySelector(".blog-segurar-preenchimento");
+    const rotulo = botao.querySelector(".blog-segurar-rotulo");
+    const erro = fundo.querySelector(".blog-popup-erro");
+    const rotuloPadrao = rotulo.textContent;
+    let inicio = 0, quadro = 0, salvando = false;
+    const parar = () => { if (salvando) return; inicio = 0; cancelAnimationFrame(quadro); preenchimento.style.width = "0%"; rotulo.textContent = rotuloPadrao; };
+    const concluir = async () => {
+      salvando = true; botao.disabled = true; rotulo.textContent = "Salvando…"; erro.hidden = true;
+      try { await salvarPublicacoes(session, publicacoesAtuais().map((item) => item.slug === livro.slug ? { ...item, indisponivel: !indisponivel } : item)); fechar(); draw(); }
+      catch (falha) { erro.textContent = falha.message || "Não foi possível salvar. Tente de novo."; erro.hidden = false; salvando = false; botao.disabled = false; parar(); }
+    };
+    const passo = () => {
+      const progresso = progressoSegurar(inicio, performance.now(), 1500);
+      preenchimento.style.width = `${Math.round(progresso * 100)}%`;
+      rotulo.textContent = `Continue segurando… ${Math.round(progresso * 100)}%`;
+      if (progresso >= 1) { concluir(); return; }
+      quadro = requestAnimationFrame(passo);
+    };
+    const comecar = () => { if (salvando || inicio) return; inicio = performance.now(); quadro = requestAnimationFrame(passo); };
+    botao.addEventListener("pointerdown", (evento) => { evento.preventDefault(); botao.setPointerCapture?.(evento.pointerId); comecar(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((nome) => botao.addEventListener(nome, parar));
+    botao.addEventListener("contextmenu", (evento) => evento.preventDefault());
+    botao.addEventListener("keydown", (evento) => { if ((evento.key === "Enter" || evento.key === " ") && !evento.repeat) { evento.preventDefault(); comecar(); } });
+    botao.addEventListener("keyup", (evento) => { if (evento.key === "Enter" || evento.key === " ") parar(); });
+  }
+
   const noticiaPorSlug = (slug) => publicItems("noticias", initialItems("noticias")).find((item) => item.slug === slug);
 
   async function salvarNoticiaBlog(atual, mudancas) {
@@ -1851,6 +1914,19 @@ async function renderPainel() {
         }
       };
     });
+    document.querySelectorAll("[data-livro-opcao]").forEach((botao) => {
+      botao.onclick = async () => {
+        fecharMenus(null);
+        const livro = publicacoesAtuais().find((item) => item.slug === botao.dataset.livroSlug);
+        if (!livro) return;
+        if (botao.dataset.livroOpcao === "indisponivel") popupIndisponivelLivro(livro);
+        else if (botao.dataset.livroOpcao === "excluir") {
+          if (!window.confirm("Excluir este livro das Publicações?")) return;
+          try { await salvarPublicacoes(session, publicacoesAtuais().filter((item) => item.slug !== livro.slug)); } catch { window.alert("Não foi possível excluir. Tente de novo."); }
+          draw();
+        }
+      };
+    });
     document.querySelectorAll("[data-blog-opcao]").forEach((botao) => {
       botao.onclick = () => {
         fecharMenus(null);
@@ -1878,15 +1954,7 @@ async function renderPainel() {
         </div>
         <div class="panel-section" id="painel-publicacoes">
           <div class="section-header"><h2>Publicações</h2><a class="primary-button publicar-livro-destaque" href="publicar-livro.html">+ Publicar livro</a></div>
-          ${publicacoesAtuais().length ? `<div class="panel-list">${publicacoesAtuais().map((livro) => `
-            <div class="panel-item">
-              <div class="galeria-panel-item">${livro.capa ? `<img src="${escapeHtml(livro.capa)}" alt="" loading="lazy" />` : ""}<div><strong>${escapeHtml(livro.titulo)}</strong><span class="galeria-panel-creditos">${escapeHtml([livro.ano, livro.avaliacaoVotos ? `${mediaAvaliacao(livro).toFixed(1).replace(".", ",")} ★ (${livro.avaliacaoVotos})` : ""].filter(Boolean).join(" · "))}</span></div></div>
-              <div class="panel-actions">
-                <a href="blib-digital/${encodeURIComponent(livro.slug)}">Ver</a>
-                <a href="publicar-livro.html?edit=${encodeURIComponent(livro.slug)}">Editar</a>
-                <button type="button" data-livro-excluir="${escapeHtml(livro.slug)}">Excluir</button>
-              </div>
-            </div>`).join("")}</div>` : '<p class="empty-state">Nenhum livro publicado ainda. Clique em + Publicar livro para publicar o primeiro.</p>'}
+          ${publicacoesAtuais().length ? `<div class="blog-cards">${publicacoesAtuais().map((livro) => livroCardHtml(livro)).join("")}</div>` : '<p class="empty-state">Nenhum livro publicado ainda. Clique em + Publicar livro para publicar o primeiro.</p>'}
         </div>
 
         <div class="panel-section" id="painel-fotos">
@@ -2021,7 +2089,7 @@ async function renderPainel() {
       if (!temPermissao(session, permissao)) document.querySelectorAll(seletor).forEach((el) => el.remove());
     };
     esconderSem("publicacoes.criar", "#painel-publicacoes .publicar-livro-destaque");
-    esconderSem("publicacoes.gerenciar", '#painel-publicacoes a[href^="publicar-livro.html?edit"], #painel-publicacoes [data-livro-excluir]');
+    esconderSem("publicacoes.gerenciar", '#painel-publicacoes a[href^="publicar-livro.html?edit"], #painel-publicacoes [data-livro-opcao]');
     esconderSem("conteudos.gerenciar", '#painel-conteudos a[href="editar-conteudos.html"]');
     esconderSem("historias.gerenciar", 'a[href^="editar-historia.html"]');
     esconderSem("popups.criar", '#painel-popups a[href="editar-popup.html"]');
@@ -3166,7 +3234,7 @@ async function renderPublicacoes(refreshed = false) {
       <h1>Publicações</h1>
       <p class="page-intro">Livros e publicações do Museu Municipal Gustavo Teixeira para ler online. Clique numa capa para abrir o livro.</p>
       ${livros.length ? `<div class="livros-grid">${livros.map((livro) => `
-        <a class="livro-card" href="blib-digital/${encodeURIComponent(livro.slug)}">
+        <a class="livro-card${livro.indisponivel ? " expo-indisponivel" : ""}" href="blib-digital/${encodeURIComponent(livro.slug)}">
           <span class="livro-capa">${livroCapaHtml(livro)}</span>
           <strong>${escapeHtml(livro.titulo)}</strong>
           ${livro.ano ? `<span class="livro-ano">${escapeHtml(livro.ano)}</span>` : ""}
@@ -3193,7 +3261,7 @@ async function renderLivro(refreshed = false) {
   const minhaNota = Number(window.localStorage.getItem(`museu-gt:avaliacao:${livro.slug}`)) || 0;
   const publicado = livro.publicadoEm ? formatDate(livro.publicadoEm) : "";
   chrome(`
-    <article class="detail-shell livro-detalhe">
+    <article class="detail-shell livro-detalhe${livro.indisponivel ? " expo-indisponivel" : ""}">
       <a class="back-link" href="publicacoes.html">‹ Voltar para Publicações</a>
       <span class="eyebrow">Biblioteca digital</span>
       <div class="livro-topo">
@@ -3403,7 +3471,7 @@ function renderEditarPublicacao() {
       if (linksRestantes.some((link) => !/^https?:\/\//i.test(link))) throw new Error("Cada link de imagem precisa começar com https://");
       const imagens = [...imagensLivro, ...linksRestantes];
       const livro = {
-        id: existing?.id || `livro-${Date.now().toString(36)}`,
+        id: existing?.id || `livro-${Date.now().toString(36)}`, indisponivel: Boolean(existing?.indisponivel),
         slug: existing?.slug || slugify(titulo),
         titulo,
         capa: capaArquivo ? await fileToDataUrl(capaArquivo) : capaLink,
