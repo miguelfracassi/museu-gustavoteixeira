@@ -1644,3 +1644,7 @@ button.rep-bloco:active{transform:scale(.985)}
 .expo-menu-link{display:block;padding:13px 16px;font-family:"Rawline",Arial,Helvetica,sans-serif;font-weight:600;font-size:15px;color:#222;text-decoration:none;border-radius:6px;white-space:nowrap}
 .expo-menu-link:hover{background:#f6f6f6}
 a.blog-btn{text-decoration:none}
+
+/* Popups sem faixa dourada em cima; menu da exposição sem ícone */
+.blog-popup{border-top:0!important}
+button[data-expo-opcao="excluir"] .blog-mais-icone{display:none!important}
