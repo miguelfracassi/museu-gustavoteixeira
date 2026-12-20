@@ -1657,3 +1657,6 @@ button[data-expo-opcao="excluir"] .blog-mais-icone{display:inline-grid!important
 /* Publicação indisponível cinza */
 .expo-indisponivel strong,.expo-indisponivel .livro-ano,.expo-indisponivel .livro-media,.expo-indisponivel .livro-estrelas{color:#8a8a8a!important}
 button[data-livro-opcao="excluir"] .blog-mais-icone{display:inline-grid!important;place-items:center;width:auto;height:auto;background:none!important;color:#c8102e!important}
+
+button[data-conteudo-opcao="excluir"] .blog-mais-icone,button[data-galeria-opcao="excluir"] .blog-mais-icone,button[data-popup-opcao="excluir"] .blog-mais-icone{display:inline-grid!important;place-items:center;width:auto;height:auto;background:none!important;color:#c8102e!important}
+.galeria-item.expo-indisponivel .galeria-foto-info strong,.galeria-item.expo-indisponivel .galeria-foto-info small,.galeria-faixa-foto.expo-indisponivel .galeria-foto-info strong{color:#8a8a8a!important}

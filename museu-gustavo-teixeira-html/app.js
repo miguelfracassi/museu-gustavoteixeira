@@ -581,7 +581,7 @@ function expoDuracao(item) { return (item?.duration_text || "").replace(/\|?indi
 
 function card(type, item) {
   const href = `${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}`;
-  const indisponivel = type === "exposicoes" && expoIndisponivel(item);
+  const indisponivel = type !== "noticias" && expoIndisponivel(item);
   return `
     <article class="content-card${indisponivel ? " expo-indisponivel" : ""}">
       <a href="${href}" class="card-media">
@@ -785,7 +785,7 @@ async function renderDetail(type, refreshed = false) {
   document.title = `${item.title} | Museu Gustavo Teixeira`;
   const photos = Array.isArray(item.photos) ? item.photos.filter(Boolean) : [];
   chrome(`
-    <article class="detail-shell${type === "exposicoes" && expoIndisponivel(item) ? " expo-indisponivel" : ""}">
+    <article class="detail-shell${type !== "noticias" && expoIndisponivel(item) ? " expo-indisponivel" : ""}">
       <a class="back-link" href="${TYPES[type].path}">‹ Voltar para ${TYPES[type].label}</a>
       <span class="eyebrow">${TYPES[type].label}</span>
       <h1>${escapeHtml(item.title)}</h1>
@@ -1038,7 +1038,7 @@ function renderForm(type) {
         description: editor.innerHTML,
         image_url: imageUrl || photos[0] || existing?.image_url || "",
         photos: isNews ? ([imageUrl, ...photos].filter(Boolean).length ? [imageUrl, ...photos].filter(Boolean) : (existing?.photos || [])) : [],
-        duration_text: isExhibition ? document.getElementById("duration").value.trim() + (existing && expoIndisponivel(existing) ? "|indisponivel" : "") : (isNews ? document.getElementById("newsTag").value : ""),
+        duration_text: isNews ? document.getElementById("newsTag").value : ((isExhibition ? document.getElementById("duration").value.trim() : expoDuracao(existing || {})) + (existing && expoIndisponivel(existing) ? "|indisponivel" : "")),
         starts_at: isNews ? null : document.getElementById("startsAt").value || null,
         ends_at: isNews ? null : document.getElementById("endsAt").value || null,
         author: isNews ? (author === "Outro" ? document.getElementById("otherAuthor").value.trim() : author) : "",
@@ -1508,6 +1508,122 @@ async function renderPainel() {
     botao.addEventListener("keyup", (evento) => { if (evento.key === "Enter" || evento.key === " ") parar(); });
   }
 
+
+  // Popup de segurar genérico (sem Cancelar, X em cima)
+  function popupSegurar(titulo, pergunta, texto, rotuloPadrao, aoConcluir) {
+    const { fundo, fechar } = abrirPopupBlog(titulo, `
+      <p class="blog-popup-texto grande"><strong>${pergunta}</strong></p>
+      <p class="blog-popup-texto">${texto}</p>
+      <p class="blog-popup-erro" role="alert" hidden></p>
+      <div class="blog-popup-botoes">
+        <button type="button" class="blog-btn-segurar" data-segurar-generico>
+          <span class="blog-segurar-preenchimento"></span>
+          <span class="blog-segurar-rotulo">${rotuloPadrao}</span>
+        </button>
+      </div>`);
+    const botao = fundo.querySelector("[data-segurar-generico]");
+    const preenchimento = botao.querySelector(".blog-segurar-preenchimento");
+    const rotulo = botao.querySelector(".blog-segurar-rotulo");
+    const erro = fundo.querySelector(".blog-popup-erro");
+    let inicio = 0, quadro = 0, salvando = false;
+    const parar = () => { if (salvando) return; inicio = 0; cancelAnimationFrame(quadro); preenchimento.style.width = "0%"; rotulo.textContent = rotuloPadrao; };
+    const concluir = async () => {
+      salvando = true; botao.disabled = true; rotulo.textContent = "Salvando…"; erro.hidden = true;
+      try { await aoConcluir(); fechar(); draw(); }
+      catch (falha) { erro.textContent = falha.message || "Não foi possível salvar. Tente de novo."; erro.hidden = false; salvando = false; botao.disabled = false; parar(); }
+    };
+    const passo = () => {
+      const progresso = progressoSegurar(inicio, performance.now(), 1500);
+      preenchimento.style.width = `${Math.round(progresso * 100)}%`;
+      rotulo.textContent = `Continue segurando… ${Math.round(progresso * 100)}%`;
+      if (progresso >= 1) { concluir(); return; }
+      quadro = requestAnimationFrame(passo);
+    };
+    const comecar = () => { if (salvando || inicio) return; inicio = performance.now(); quadro = requestAnimationFrame(passo); };
+    botao.addEventListener("pointerdown", (evento) => { evento.preventDefault(); botao.setPointerCapture?.(evento.pointerId); comecar(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((nome) => botao.addEventListener(nome, parar));
+    botao.addEventListener("contextmenu", (evento) => evento.preventDefault());
+    botao.addEventListener("keydown", (evento) => { if ((evento.key === "Enter" || evento.key === " ") && !evento.repeat) { evento.preventDefault(); comecar(); } });
+    botao.addEventListener("keyup", (evento) => { if (evento.key === "Enter" || evento.key === " ") parar(); });
+  }
+  const NOMES_CONTEUDO = { "atividades-culturais": ["a atividade", "Atividade"], oficinas: ["a oficina", "Oficina"] };
+  function conteudoCardHtml(type, item) {
+    const indisponivel = expoIndisponivel(item);
+    const permissao = type === "oficinas" ? "oficinas.gerenciar" : "atividades.gerenciar";
+    const pode = temPermissao(session, permissao);
+    return `
+      <article class="blog-card${indisponivel ? " expo-indisponivel" : ""}">
+        <a class="blog-card-media" href="${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}">${cardImage(item)}${indisponivel ? `<span class="blog-card-categoria">Indisponível</span>` : ""}</a>
+        <div class="blog-card-body">
+          <h3>${escapeHtml(item.title)}</h3>
+          <div class="blog-card-meta"><span class="blog-card-data">${icon("calendar", 16)} ${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span></div>
+          <div class="blog-card-acoes">
+            ${pode ? `<a class="blog-btn" href="${REGISTER_PAGES[type]}?edit=${encodeURIComponent(item.slug)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</a>` : ""}
+            <div class="blog-mais-wrap">
+              <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(item.slug)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
+              <div class="blog-mais-menu" role="menu" hidden>
+                <a role="menuitem" class="expo-menu-link" href="${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span> Ver</a>
+                ${pode ? `<button type="button" role="menuitem" data-conteudo-opcao="indisponivel" data-conteudo-type="${type}" data-conteudo-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6A16.9 16.9 0 0 0 2 12s3.5 8 10 8c1.6 0 3-.4 4.3-1.1"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/></svg></span> ${indisponivel ? "Tornar Disponível" : "Deixar Indisponível"}</button>
+                <button type="button" role="menuitem" class="blog-mais-excluir" data-conteudo-opcao="excluir" data-conteudo-type="${type}" data-conteudo-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span> Excluir</button>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+  function galeriaCardHtml(foto) {
+    const indisponivel = Boolean(foto.indisponivel);
+    const pode = temPermissao(session, "galeria.gerenciar");
+    return `
+      <article class="blog-card${indisponivel ? " expo-indisponivel" : ""}">
+        <a class="blog-card-media" href="galeria-de-fotos.html"><img class="card-image" src="${escapeHtml(foto.foto)}" alt="${escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />${indisponivel ? `<span class="blog-card-categoria">Indisponível</span>` : ""}</a>
+        <div class="blog-card-body">
+          <h3>${escapeHtml(foto.legenda || "Foto sem nome")}</h3>
+          ${foto.creditos ? `<div class="blog-card-meta"><span class="blog-card-data">${escapeHtml(foto.creditos)}</span></div>` : ""}
+          <div class="blog-card-acoes">
+            ${pode ? `<button type="button" class="blog-btn" data-galeria-editar="${escapeHtml(foto.id)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>` : ""}
+            <div class="blog-mais-wrap">
+              <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(foto.id)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
+              <div class="blog-mais-menu" role="menu" hidden>
+                <a role="menuitem" class="expo-menu-link" href="galeria-de-fotos.html"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span> Ver</a>
+                ${pode ? `<button type="button" role="menuitem" data-galeria-opcao="indisponivel" data-galeria-id="${escapeHtml(foto.id)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6A16.9 16.9 0 0 0 2 12s3.5 8 10 8c1.6 0 3-.4 4.3-1.1"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/></svg></span> ${indisponivel ? "Tornar Disponível" : "Deixar Indisponível"}</button>
+                <button type="button" role="menuitem" class="blog-mais-excluir" data-galeria-opcao="excluir" data-galeria-id="${escapeHtml(foto.id)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span> Excluir</button>` : ""}
+              </div>
+            </div>
+          </div>
+          <form class="galeria-editar-form" data-galeria-editar-form="${escapeHtml(foto.id)}" hidden>
+            <label>Nome da foto<input type="text" name="legenda" maxlength="120" value="${escapeHtml(foto.legenda || "")}" /></label>
+            <label>Créditos<input type="text" name="creditos" maxlength="120" placeholder="Ex.: Foto: nome do fotógrafo" value="${escapeHtml(foto.creditos || "")}" /></label>
+            <button class="more-button" type="submit">Salvar</button>
+            <button type="button" data-galeria-cancelar>Cancelar</button>
+          </form>
+        </div>
+      </article>`;
+  }
+  function popupCardHtml(popup) {
+    const pode = temPermissao(session, "popups.gerenciar");
+    const video = popup.tipo !== "imagem";
+    return `
+      <article class="blog-card${popup.ativo ? "" : " expo-indisponivel"}">
+        <div class="blog-card-media">${video ? `<video class="card-image" src="${escapeHtml(popup.media)}" muted playsinline preload="metadata"></video>` : `<img class="card-image" src="${escapeHtml(popup.media)}" alt="${escapeHtml(popup.titulo || "Popup")}" loading="lazy" />`}${popup.ativo ? "" : `<span class="blog-card-categoria">Desativado</span>`}</div>
+        <div class="blog-card-body">
+          <h3>${escapeHtml(popup.titulo || "Popup sem título")}</h3>
+          <div class="blog-card-meta"><span class="blog-card-data">${escapeHtml(POPUP_TIPO_LABEL[popup.tipo] || "Imagem")} · ${escapeHtml(POPUP_STATUS_LABEL[popupStatus(popup, saoPauloNow())])} · ${escapeHtml(popupPeriodoTexto(popup))}</span></div>
+          <div class="blog-card-acoes">
+            ${pode ? `<a class="blog-btn" href="editar-popup.html?id=${encodeURIComponent(popup.id)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</a>` : ""}
+            <div class="blog-mais-wrap">
+              <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(popup.id)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
+              <div class="blog-mais-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-popup-opcao="ver" data-popup-id="${escapeHtml(popup.id)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span> Ver</button>
+                ${pode ? `<button type="button" role="menuitem" data-popup-opcao="alternar" data-popup-id="${escapeHtml(popup.id)}"><span class="blog-mais-icone expo-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6A16.9 16.9 0 0 0 2 12s3.5 8 10 8c1.6 0 3-.4 4.3-1.1"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/></svg></span> ${popup.ativo ? "Desativar" : "Ativar"}</button>
+                <button type="button" role="menuitem" class="blog-mais-excluir" data-popup-opcao="excluir" data-popup-id="${escapeHtml(popup.id)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span> Excluir</button>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+
   const noticiaPorSlug = (slug) => publicItems("noticias", initialItems("noticias")).find((item) => item.slug === slug);
 
   async function salvarNoticiaBlog(atual, mudancas) {
@@ -1927,6 +2043,73 @@ async function renderPainel() {
         }
       };
     });
+    document.querySelectorAll("[data-conteudo-opcao]").forEach((botao) => {
+      botao.onclick = async () => {
+        fecharMenus(null);
+        const type = botao.dataset.conteudoType;
+        const item = publicItems(type, initialItems(type)).find((i) => i.slug === botao.dataset.conteudoSlug);
+        if (!item) return;
+        const [nome] = NOMES_CONTEUDO[type] || ["o conteúdo"];
+        if (botao.dataset.conteudoOpcao === "indisponivel") {
+          const indisponivel = expoIndisponivel(item);
+          popupSegurar(indisponivel ? "Tornar Disponível" : "Deixar Indisponível",
+            indisponivel ? "Tornar disponível?" : "Deixar Indisponível?",
+            indisponivel ? `${nome[0].toUpperCase() + nome.slice(1)} volta a aparecer colorida na página. Deseja realizar essa operação mesmo?` : `O Deixar indisponível deixa ${nome} na página, mas fica cinza, com imagem e texto cinza. Deseja realizar essa operação mesmo?`,
+            indisponivel ? "Segure pra tornar disponível" : "Segure pra deixar indisponível",
+            async () => {
+              const duracao = expoDuracao(item);
+              const novo = { slug: item.slug, title: item.title || "", description: item.description || "", image_url: item.image_url || "", photos: Array.isArray(item.photos) ? [...item.photos] : [], duration_text: duracao + (!indisponivel ? (duracao ? "|indisponivel" : "indisponivel") : ""), starts_at: item.starts_at || null, ends_at: item.ends_at || null, author: item.author || "" };
+              const resposta = await fetch(`/api/content?type=${encodeURIComponent(type)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: session.email || "", password: session.password || "", item: novo }) }).catch(() => null);
+              const dados = resposta ? await resposta.json().catch(() => ({})) : {};
+              if (!resposta?.ok) throw new Error(dados.error || "Não foi possível salvar. Tente de novo.");
+              saveLocalItem(type, { ...item, ...novo });
+            });
+        } else if (botao.dataset.conteudoOpcao === "excluir") {
+          if (!window.confirm(`Excluir ${nome} do site?`)) return;
+          const resposta = await fetch(`/api/content?type=${encodeURIComponent(type)}&slug=${encodeURIComponent(item.slug)}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: session.email || "", password: session.password || "" }) }).catch(() => null);
+          if (resposta && !resposta.ok) { const dados = await resposta.json().catch(() => ({})); window.alert(dados.error || "Não foi possível excluir. Tente de novo."); return; }
+          deleteLocalItem(type, item.slug); draw();
+        }
+      };
+    });
+    document.querySelectorAll("[data-galeria-opcao]").forEach((botao) => {
+      botao.onclick = async () => {
+        fecharMenus(null);
+        const foto = galeriaAtuais().find((item) => item.id === botao.dataset.galeriaId);
+        if (!foto) return;
+        if (botao.dataset.galeriaOpcao === "indisponivel") {
+          const indisponivel = Boolean(foto.indisponivel);
+          popupSegurar(indisponivel ? "Tornar Disponível" : "Deixar Indisponível",
+            indisponivel ? "Tornar disponível?" : "Deixar Indisponível?",
+            indisponivel ? "A foto volta a aparecer colorida na página. Deseja realizar essa operação mesmo?" : "O Deixar indisponível deixa a foto na página, mas ela fica cinza, com imagem e texto cinza. Deseja realizar essa operação mesmo?",
+            indisponivel ? "Segure pra tornar disponível" : "Segure pra deixar indisponível",
+            async () => { await salvarGaleria(session, galeriaAtuais().map((item) => item.id === foto.id ? { ...item, indisponivel: !indisponivel } : item)); });
+        } else if (botao.dataset.galeriaOpcao === "excluir") {
+          if (!window.confirm("Excluir esta foto da galeria?")) return;
+          try { await salvarGaleria(session, galeriaAtuais().filter((item) => item.id !== foto.id)); } catch { window.alert("Não foi possível excluir. Tente de novo."); }
+          draw();
+        }
+      };
+    });
+    document.querySelectorAll("[data-popup-opcao]").forEach((botao) => {
+      botao.onclick = async () => {
+        fecharMenus(null);
+        const popup = popupsAtuais().find((item) => item.id === botao.dataset.popupId);
+        if (!popup) return;
+        if (botao.dataset.popupOpcao === "ver") mostrarPopup(popup, { forcar: true });
+        else if (botao.dataset.popupOpcao === "alternar") {
+          popupSegurar(popup.ativo ? "Desativar Popup" : "Ativar Popup",
+            popup.ativo ? "Desativar popup?" : "Ativar popup?",
+            popup.ativo ? "O popup para de aparecer no site até ser ativado de novo. Deseja realizar essa operação mesmo?" : "O popup volta a aparecer no site no período dele. Deseja realizar essa operação mesmo?",
+            popup.ativo ? "Segure pra desativar" : "Segure pra ativar",
+            async () => { await salvarPopups(session, popupsAtuais().map((item) => item.id === popup.id ? { ...item, ativo: !item.ativo, atualizadoEm: new Date().toISOString() } : item)); });
+        } else if (botao.dataset.popupOpcao === "excluir") {
+          if (!window.confirm("Excluir este popup do site?")) return;
+          try { await salvarPopups(session, popupsAtuais().filter((item) => item.id !== popup.id)); } catch { window.alert("Não foi possível excluir. Tente de novo."); }
+          draw();
+        }
+      };
+    });
     document.querySelectorAll("[data-blog-opcao]").forEach((botao) => {
       botao.onclick = () => {
         fecharMenus(null);
@@ -2000,19 +2183,7 @@ async function renderPainel() {
         </div>
         <div class="panel-section" id="painel-popups">
           <div class="section-header"><h2>Popups</h2><a class="more-button" href="editar-popup.html">+ Novo popup</a></div>
-          ${popupsAtuais().length ? `<div class="panel-list">${popupsAtuais().map((popup) => `
-            <div class="panel-item">
-              <div>
-                <strong>${escapeHtml(popup.titulo || "Popup sem título")}</strong>
-                <span>${escapeHtml(POPUP_TIPO_LABEL[popup.tipo] || "Imagem")} · ${escapeHtml(POPUP_STATUS_LABEL[popupStatus(popup, saoPauloNow())])} · ${escapeHtml(popupPeriodoTexto(popup))}</span>
-              </div>
-              <div class="panel-actions">
-                <button type="button" data-popup-ver="${escapeHtml(popup.id)}">Ver</button>
-                <a href="editar-popup.html?id=${encodeURIComponent(popup.id)}">Editar</a>
-                <button type="button" data-popup-alternar="${escapeHtml(popup.id)}">${popup.ativo ? "Desativar" : "Ativar"}</button>
-                <button type="button" data-popup-excluir="${escapeHtml(popup.id)}">Excluir</button>
-              </div>
-            </div>`).join("")}</div>` : '<p class="empty-state">Nenhum popup cadastrado ainda.</p>'}
+          ${popupsAtuais().length ? `<div class="blog-cards">${popupsAtuais().map((popup) => popupCardHtml(popup)).join("")}</div>` : '<p class="empty-state">Nenhum popup cadastrado ainda.</p>'}
         </div>
         <div class="panel-section" id="painel-galeria">
           <div class="section-header"><h2>Galeria de fotos</h2><a class="more-button" href="galeria-de-fotos.html">Ver galeria</a></div>
@@ -2023,17 +2194,7 @@ async function renderPainel() {
             <button class="more-button" type="submit" id="galeriaSubmit">+ Adicionar foto</button>
             <p class="form-status" id="galeriaStatus" hidden></p>
           </form>
-          ${galeriaAtuais().length ? `<div class="panel-list">${galeriaAtuais().map((foto) => `
-            <div class="panel-item">
-              <div class="galeria-panel-item"><img src="${escapeHtml(foto.foto)}" alt="" loading="lazy" /><div><strong>${escapeHtml(foto.legenda || "Foto sem nome")}</strong>${foto.creditos ? `<span class="galeria-panel-creditos">${escapeHtml(foto.creditos)}</span>` : ""}</div></div>
-              <div class="panel-actions"><button type="button" data-galeria-editar="${escapeHtml(foto.id)}">Editar</button><button type="button" data-galeria-excluir="${escapeHtml(foto.id)}">Excluir</button></div>
-              <form class="galeria-editar-form" data-galeria-editar-form="${escapeHtml(foto.id)}" hidden>
-                <label>Nome da foto<input type="text" name="legenda" maxlength="120" value="${escapeHtml(foto.legenda || "")}" /></label>
-                <label>Créditos<input type="text" name="creditos" maxlength="120" placeholder="Ex.: Foto: nome do fotógrafo" value="${escapeHtml(foto.creditos || "")}" /></label>
-                <button class="more-button" type="submit">Salvar</button>
-                <button type="button" data-galeria-cancelar>Cancelar</button>
-              </form>
-            </div>`).join("")}</div>` : '<p class="empty-state">Nenhuma foto na galeria ainda.</p>'}
+          ${galeriaAtuais().length ? `<div class="blog-cards">${galeriaAtuais().map((foto) => galeriaCardHtml(foto)).join("")}</div>` : '<p class="empty-state">Nenhuma foto na galeria ainda.</p>'}
         </div>
         ${types.map((type) => {
           const items = publicItems(type, initialItems(type));
@@ -2045,6 +2206,16 @@ async function renderPainel() {
                 <a class="more-button" href="${REGISTER_PAGES[type]}">+ Novo</a>
               </div>
               ${items.length ? `<div class="blog-cards">${items.map((item) => expoCardHtml(item)).join("")}</div>` : '<p class="empty-state">Nada cadastrado ainda.</p>'}
+            </div>`;
+          }
+          if (type === "atividades-culturais" || type === "oficinas") {
+            return `
+            <div class="panel-section" id="painel-${type}">
+              <div class="section-header">
+                <h2>${TYPES[type].label}</h2>
+                <a class="more-button" href="${REGISTER_PAGES[type]}">+ Novo</a>
+              </div>
+              ${items.length ? `<div class="blog-cards">${items.map((item) => conteudoCardHtml(type, item)).join("")}</div>` : '<p class="empty-state">Nada cadastrado ainda.</p>'}
             </div>`;
           }
           if (type === "noticias") {
@@ -3077,7 +3248,7 @@ function galeriaHomeHtml() {
   const fotos = galeriaAtuais();
   if (!fotos.length) return "";
   const faixa = (copia) => fotos.map((foto) => `
-    <a class="galeria-faixa-foto${copia ? " galeria-faixa-copia" : ""}" href="galeria-de-fotos.html"${copia ? ' aria-hidden="true" tabindex="-1"' : ""}>
+    <a class="galeria-faixa-foto${copia ? " galeria-faixa-copia" : ""}${foto.indisponivel ? " expo-indisponivel" : ""}" href="galeria-de-fotos.html"${copia ? ' aria-hidden="true" tabindex="-1"' : ""}>
       <img src="${escapeHtml(foto.foto)}" alt="${copia ? "" : escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />
       ${galeriaOverlayHtml(foto)}
     </a>`).join("");
@@ -3140,7 +3311,7 @@ async function renderGaleria(refreshed = false) {
       <h1>Galeria de fotos</h1>
       <p class="page-intro">Fotos do prédio, das salas e do acervo do Museu Municipal Gustavo Teixeira. Clique numa foto para ver maior.</p>
       ${fotos.length ? `<div class="galeria-grid">${fotos.map((foto, i) => `
-        <button type="button" class="galeria-item" data-galeria-abrir="${i}" aria-label="Ampliar foto: ${escapeHtml(foto.legenda || "Foto do museu")}">
+        <button type="button" class="galeria-item${foto.indisponivel ? " expo-indisponivel" : ""}" data-galeria-abrir="${i}" aria-label="Ampliar foto: ${escapeHtml(foto.legenda || "Foto do museu")}">
           <img src="${escapeHtml(foto.foto)}" alt="${escapeHtml(foto.legenda || "Foto do museu")}" loading="lazy" />
           ${galeriaOverlayHtml(foto)}
         </button>`).join("")}</div>` : '<p class="empty-state">Ops, nada foi configurado aqui!</p>'}
