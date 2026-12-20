@@ -1637,3 +1637,10 @@ button.rep-bloco:active{transform:scale(.985)}
 
 /* Traço do ícone no peso da fonte (menu grifado, ícone mais grosso) */
 .blog-mais-icone svg{stroke-width:2.4}
+
+/* Exposição indisponível: fica na página, cinza */
+.expo-indisponivel img{filter:grayscale(1);opacity:.75}
+.expo-indisponivel .card-overlay h3,.expo-indisponivel .card-date,.expo-indisponivel h1,.expo-indisponivel h3,.expo-indisponivel .detail-meta,.expo-indisponivel .rich-text{color:#8a8a8a!important}
+.expo-menu-link{display:block;padding:13px 16px;font-family:"Rawline",Arial,Helvetica,sans-serif;font-weight:600;font-size:15px;color:#222;text-decoration:none;border-radius:6px;white-space:nowrap}
+.expo-menu-link:hover{background:#f6f6f6}
+a.blog-btn{text-decoration:none}

@@ -576,10 +576,14 @@ function cardImage(item, large = false) {
   return `<div class="graphic-image${large ? " large" : ""}" aria-hidden="true"><div class="arches"><span></span><span></span><span></span></div><strong>${escapeHtml(item.title)}</strong><small>Museu Gustavo Teixeira</small></div>`;
 }
 
+function expoIndisponivel(item) { return /(^|\|)indisponivel$/.test(item?.duration_text || ""); }
+function expoDuracao(item) { return (item?.duration_text || "").replace(/\|?indisponivel$/, ""); }
+
 function card(type, item) {
   const href = `${TYPES[type].detail}?slug=${encodeURIComponent(item.slug)}`;
+  const indisponivel = type === "exposicoes" && expoIndisponivel(item);
   return `
-    <article class="content-card">
+    <article class="content-card${indisponivel ? " expo-indisponivel" : ""}">
       <a href="${href}" class="card-media">
         ${cardImage(item)}
         <span class="card-overlay">
@@ -781,13 +785,13 @@ async function renderDetail(type, refreshed = false) {
   document.title = `${item.title} | Museu Gustavo Teixeira`;
   const photos = Array.isArray(item.photos) ? item.photos.filter(Boolean) : [];
   chrome(`
-    <article class="detail-shell">
+    <article class="detail-shell${type === "exposicoes" && expoIndisponivel(item) ? " expo-indisponivel" : ""}">
       <a class="back-link" href="${TYPES[type].path}">‹ Voltar para ${TYPES[type].label}</a>
       <span class="eyebrow">${TYPES[type].label}</span>
       <h1>${escapeHtml(item.title)}</h1>
       <div class="detail-meta">
         <span>${icon("calendar", 17)} ${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span>
-        ${item.duration_text ? `<span>${icon("clock", 17)} ${escapeHtml(item.duration_text)}</span>` : ""}
+        ${expoDuracao(item) ? `<span>${icon("clock", 17)} ${escapeHtml(expoDuracao(item))}</span>` : ""}
         ${item.author ? `<span class="author-line">${fotoAutor(item.author) ? `<img class="author-photo" src="${escapeHtml(fotoAutor(item.author))}" alt="${escapeHtml(item.author)}" />` : ""}Publicado por: ${escapeHtml(item.author.includes("Miguel") ? "Miguel Fracassi" : item.author)}</span>` : ""}
       </div>
       ${cardImage(item, true)}
@@ -924,7 +928,7 @@ function renderForm(type) {
   if (existing) {
     document.getElementById("title").value = existing.title || "";
     editor.innerHTML = existing.description || "";
-    if (isExhibition) document.getElementById("duration").value = existing.duration_text || "";
+    if (isExhibition) document.getElementById("duration").value = expoDuracao(existing);
     if (!isNews) {
       document.getElementById("startsAt").value = existing.starts_at || "";
       document.getElementById("endsAt").value = existing.ends_at || "";
@@ -1034,7 +1038,7 @@ function renderForm(type) {
         description: editor.innerHTML,
         image_url: imageUrl || photos[0] || existing?.image_url || "",
         photos: isNews ? ([imageUrl, ...photos].filter(Boolean).length ? [imageUrl, ...photos].filter(Boolean) : (existing?.photos || [])) : [],
-        duration_text: isExhibition ? document.getElementById("duration").value.trim() : (isNews ? document.getElementById("newsTag").value : ""),
+        duration_text: isExhibition ? document.getElementById("duration").value.trim() + (existing && expoIndisponivel(existing) ? "|indisponivel" : "") : (isNews ? document.getElementById("newsTag").value : ""),
         starts_at: isNews ? null : document.getElementById("startsAt").value || null,
         ends_at: isNews ? null : document.getElementById("endsAt").value || null,
         author: isNews ? (author === "Outro" ? document.getElementById("otherAuthor").value.trim() : author) : "",
@@ -1367,6 +1371,78 @@ async function renderPainel() {
           </div>` : ""}
         </div>
       </article>`;
+  }
+
+
+  const podeGerenciarExpo = temPermissao(session, "exposicoes.gerenciar");
+  function expoCardHtml(item) {
+    const indisponivel = expoIndisponivel(item);
+    return `
+      <article class="blog-card${indisponivel ? " expo-indisponivel" : ""}" data-expo-card="${escapeHtml(item.slug)}">
+        <a class="blog-card-media" href="${TYPES.exposicoes.detail}?slug=${encodeURIComponent(item.slug)}">${cardImage(item)}${indisponivel ? `<span class="blog-card-categoria">Indisponível</span>` : ""}</a>
+        <div class="blog-card-body">
+          <h3>${escapeHtml(item.title)}</h3>
+          <div class="blog-card-meta"><span class="blog-card-data">${icon("calendar", 16)} ${escapeHtml(dateRange(item) || formatDate(item.created_at))}</span></div>
+          <div class="blog-card-acoes">
+            ${podeGerenciarExpo ? `<a class="blog-btn" href="${REGISTER_PAGES.exposicoes}?edit=${encodeURIComponent(item.slug)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</a>` : ""}
+            <div class="blog-mais-wrap">
+              <button type="button" class="blog-btn" data-blog-mais="${escapeHtml(item.slug)}" aria-haspopup="menu" aria-expanded="false">${icon("menu", 16)} Mais</button>
+              <div class="blog-mais-menu" role="menu" hidden>
+                <a role="menuitem" class="expo-menu-link" href="${TYPES.exposicoes.detail}?slug=${encodeURIComponent(item.slug)}">Ver</a>
+                ${podeGerenciarExpo ? `<button type="button" role="menuitem" data-expo-opcao="indisponivel" data-expo-slug="${escapeHtml(item.slug)}">${indisponivel ? "Tornar Disponível" : "Deixar Indisponível"}</button>
+                <button type="button" role="menuitem" class="blog-mais-excluir" data-expo-opcao="excluir" data-expo-slug="${escapeHtml(item.slug)}"><span class="blog-mais-icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span> Excluir</button>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+  const expoPorSlug = (slug) => publicItems("exposicoes", initialItems("exposicoes")).find((item) => item.slug === slug);
+  async function salvarExpoIndisponivel(item, indisponivel) {
+    const duracao = expoDuracao(item);
+    const novo = { slug: item.slug, title: item.title || "", description: item.description || "", image_url: item.image_url || "", photos: Array.isArray(item.photos) ? [...item.photos] : [], duration_text: duracao + (indisponivel ? (duracao ? "|indisponivel" : "indisponivel") : ""), starts_at: item.starts_at || null, ends_at: item.ends_at || null, author: item.author || "" };
+    const resposta = await fetch("/api/content?type=exposicoes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: session.email || "", password: session.password || "", item: novo }) }).catch(() => null);
+    const dados = resposta ? await resposta.json().catch(() => ({})) : {};
+    if (!resposta?.ok) throw new Error(dados.error || "Não foi possível salvar. Tente de novo.");
+    saveLocalItem("exposicoes", { ...item, ...novo });
+  }
+  function popupIndisponivelExpo(item) {
+    const indisponivel = expoIndisponivel(item);
+    const { fundo, fechar } = abrirPopupBlog(indisponivel ? "Tornar Disponível" : "Deixar Indisponível", `
+      <p class="blog-popup-texto grande"><strong>${indisponivel ? "Tornar disponível?" : "Deixar Indisponível?"}</strong></p>
+      <p class="blog-popup-texto">${indisponivel ? "A exposição volta a aparecer colorida na página. Deseja realizar essa operação mesmo?" : "O Deixar indisponível deixa a exposição na página, mas ela fica cinza, com imagem e texto cinza. Deseja realizar essa operação mesmo?"}</p>
+      <p class="blog-popup-erro" role="alert" hidden></p>
+      <div class="blog-popup-botoes">
+        <button type="button" class="blog-btn-segurar" data-segurar-indisponivel>
+          <span class="blog-segurar-preenchimento"></span>
+          <span class="blog-segurar-rotulo">${indisponivel ? "Segure pra tornar disponível" : "Segure pra deixar indisponível"}</span>
+        </button>
+      </div>`);
+    const botao = fundo.querySelector("[data-segurar-indisponivel]");
+    const preenchimento = botao.querySelector(".blog-segurar-preenchimento");
+    const rotulo = botao.querySelector(".blog-segurar-rotulo");
+    const erro = fundo.querySelector(".blog-popup-erro");
+    const rotuloPadrao = rotulo.textContent;
+    let inicio = 0, quadro = 0, salvando = false;
+    const parar = () => { if (salvando) return; inicio = 0; cancelAnimationFrame(quadro); preenchimento.style.width = "0%"; rotulo.textContent = rotuloPadrao; };
+    const concluir = async () => {
+      salvando = true; botao.disabled = true; rotulo.textContent = "Salvando…"; erro.hidden = true;
+      try { await salvarExpoIndisponivel(item, !indisponivel); fechar(); draw(); }
+      catch (falha) { erro.textContent = falha.message; erro.hidden = false; salvando = false; botao.disabled = false; parar(); }
+    };
+    const passo = () => {
+      const progresso = progressoSegurar(inicio, performance.now(), 1500);
+      preenchimento.style.width = `${Math.round(progresso * 100)}%`;
+      rotulo.textContent = `Continue segurando… ${Math.round(progresso * 100)}%`;
+      if (progresso >= 1) { concluir(); return; }
+      quadro = requestAnimationFrame(passo);
+    };
+    const comecar = () => { if (salvando || inicio) return; inicio = performance.now(); quadro = requestAnimationFrame(passo); };
+    botao.addEventListener("pointerdown", (evento) => { evento.preventDefault(); botao.setPointerCapture?.(evento.pointerId); comecar(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((nome) => botao.addEventListener(nome, parar));
+    botao.addEventListener("contextmenu", (evento) => evento.preventDefault());
+    botao.addEventListener("keydown", (evento) => { if ((evento.key === "Enter" || evento.key === " ") && !evento.repeat) { evento.preventDefault(); comecar(); } });
+    botao.addEventListener("keyup", (evento) => { if (evento.key === "Enter" || evento.key === " ") parar(); });
   }
 
   const noticiaPorSlug = (slug) => publicItems("noticias", initialItems("noticias")).find((item) => item.slug === slug);
@@ -1761,6 +1837,20 @@ async function renderPainel() {
         if (item) popupEditar(item);
       };
     });
+    document.querySelectorAll("[data-expo-opcao]").forEach((botao) => {
+      botao.onclick = async () => {
+        fecharMenus(null);
+        const item = expoPorSlug(botao.dataset.expoSlug);
+        if (!item) return;
+        if (botao.dataset.expoOpcao === "indisponivel") popupIndisponivelExpo(item);
+        else if (botao.dataset.expoOpcao === "excluir") {
+          if (!window.confirm("Excluir esta exposição do site?")) return;
+          const resposta = await fetch(`/api/content?type=exposicoes&slug=${encodeURIComponent(item.slug)}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: session.email || "", password: session.password || "" }) }).catch(() => null);
+          if (resposta && !resposta.ok) { const dados = await resposta.json().catch(() => ({})); window.alert(dados.error || "Não foi possível excluir. Tente de novo."); return; }
+          deleteLocalItem("exposicoes", item.slug); draw();
+        }
+      };
+    });
     document.querySelectorAll("[data-blog-opcao]").forEach((botao) => {
       botao.onclick = () => {
         fecharMenus(null);
@@ -1879,6 +1969,16 @@ async function renderPainel() {
         </div>
         ${types.map((type) => {
           const items = publicItems(type, initialItems(type));
+          if (type === "exposicoes") {
+            return `
+            <div class="panel-section" id="painel-exposicoes">
+              <div class="section-header">
+                <h2>Exposições</h2>
+                <a class="more-button" href="${REGISTER_PAGES[type]}">+ Novo</a>
+              </div>
+              ${items.length ? `<div class="blog-cards">${items.map((item) => expoCardHtml(item)).join("")}</div>` : '<p class="empty-state">Nada cadastrado ainda.</p>'}
+            </div>`;
+          }
           if (type === "noticias") {
             return `
             <div class="panel-section" id="painel-noticias">
