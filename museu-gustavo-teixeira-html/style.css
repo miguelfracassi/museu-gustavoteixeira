@@ -1666,3 +1666,14 @@ button[data-conteudo-opcao="excluir"] .blog-mais-icone,button[data-galeria-opcao
   .status-dropdown{width:min(248px,calc(100vw - 28px));right:0;padding:12px 14px;font-size:13px;line-height:1.45;gap:4px}
   .status-dropdown .status-detail{font-size:12px}
 }
+
+/* Hamburguer depois do Contato: vira X e abre o resto das páginas */
+.nav-mais{position:relative}
+.nav-mais-button{display:grid;place-items:center;gap:5px;width:42px;height:42px;padding:10px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.nav-mais-button span{display:block;width:20px;height:2.5px;border-radius:2px;background:#222;transition:transform .35s cubic-bezier(.22,1.36,.36,1),opacity .2s ease}
+.nav-mais:hover .nav-mais-button span:nth-child(1),.nav-mais.open .nav-mais-button span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+.nav-mais:hover .nav-mais-button span:nth-child(2),.nav-mais.open .nav-mais-button span:nth-child(2){opacity:0;transform:scaleX(0)}
+.nav-mais:hover .nav-mais-button span:nth-child(3),.nav-mais.open .nav-mais-button span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+.nav-mais-dropdown{left:auto;right:0;transform-origin:100% 0}
+.nav-mais:hover .nav-dropdown,.nav-mais.open .nav-dropdown,.nav-mais:focus-within .nav-dropdown{transform:translate(0,0) scale(1);border-radius:8px}
+@media (prefers-reduced-motion:reduce){.nav-mais-button span{transition:none}}

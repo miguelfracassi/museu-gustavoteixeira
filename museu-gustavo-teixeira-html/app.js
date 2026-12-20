@@ -400,6 +400,18 @@ function chrome(content) {
           <a href="publicacoes.html">Publicações</a>
           <a href="agendar.html">Agendamento de Visitas</a>
           <a href="contato.html">Contato</a>
+          <div class="nav-stories nav-mais" id="navExtra">
+            <button type="button" class="nav-mais-button" id="navExtraButton" aria-haspopup="true" aria-expanded="false" aria-label="Mais páginas">
+              <span></span><span></span><span></span>
+            </button>
+            <div class="nav-dropdown nav-mais-dropdown">
+              <a href="exposicoes.html">Exposições</a>
+              <a href="noticias.html">Notícias</a>
+              <a href="atividades-culturais.html">Atividades Culturais</a>
+              <a href="oficinas.html">Cursos e Oficinas</a>
+              <a href="galeria-de-fotos.html">Galeria de Fotos</a>
+            </div>
+          </div>
         </nav>
         <button class="hamburger" type="button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span><span></span>
