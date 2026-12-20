@@ -1677,3 +1677,5 @@ button[data-conteudo-opcao="excluir"] .blog-mais-icone,button[data-galeria-opcao
 .nav-mais-dropdown{left:auto;right:0;transform-origin:100% 0}
 .nav-mais:hover .nav-dropdown,.nav-mais.open .nav-dropdown,.nav-mais:focus-within .nav-dropdown{transform:translate(0,0) scale(1);border-radius:8px}
 @media (prefers-reduced-motion:reduce){.nav-mais-button span{transition:none}}
+
+.blog-popup-topo.sem-titulo{border-bottom:0;padding-bottom:0}

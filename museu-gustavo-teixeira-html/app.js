@@ -1420,7 +1420,7 @@ async function renderPainel() {
   }
   function popupIndisponivelExpo(item) {
     const indisponivel = expoIndisponivel(item);
-    const { fundo, fechar } = abrirPopupBlog(indisponivel ? "Tornar Disponível" : "Deixar Indisponível", `
+    const { fundo, fechar } = abrirPopupBlog("", `
       <p class="blog-popup-texto grande"><strong>${indisponivel ? "Tornar disponível?" : "Deixar Indisponível?"}</strong></p>
       <p class="blog-popup-texto">${indisponivel ? "A exposição volta a aparecer colorida na página. Deseja realizar essa operação mesmo?" : "O Deixar indisponível deixa a exposição na página, mas ela fica cinza, com imagem e texto cinza. Deseja realizar essa operação mesmo?"}</p>
       <p class="blog-popup-erro" role="alert" hidden></p>
@@ -1483,7 +1483,7 @@ async function renderPainel() {
   }
   function popupIndisponivelLivro(livro) {
     const indisponivel = Boolean(livro.indisponivel);
-    const { fundo, fechar } = abrirPopupBlog(indisponivel ? "Tornar Disponível" : "Deixar Indisponível", `
+    const { fundo, fechar } = abrirPopupBlog("", `
       <p class="blog-popup-texto grande"><strong>${indisponivel ? "Tornar disponível?" : "Deixar Indisponível?"}</strong></p>
       <p class="blog-popup-texto">${indisponivel ? "A publicação volta a aparecer colorida na página. Deseja realizar essa operação mesmo?" : "O Deixar indisponível deixa a publicação na página, mas ela fica cinza, com imagem e texto cinza. Deseja realizar essa operação mesmo?"}</p>
       <p class="blog-popup-erro" role="alert" hidden></p>
@@ -1523,7 +1523,7 @@ async function renderPainel() {
 
   // Popup de segurar genérico (sem Cancelar, X em cima)
   function popupSegurar(titulo, pergunta, texto, rotuloPadrao, aoConcluir) {
-    const { fundo, fechar } = abrirPopupBlog(titulo, `
+    const { fundo, fechar } = abrirPopupBlog("", `
       <p class="blog-popup-texto grande"><strong>${pergunta}</strong></p>
       <p class="blog-popup-texto">${texto}</p>
       <p class="blog-popup-erro" role="alert" hidden></p>
@@ -1656,13 +1656,14 @@ async function renderPainel() {
 
   // Popup genérico: entra com animação, X em cima, clique fora/Esc fecha.
   function abrirPopupBlog(titulo, corpoHtml, grande = false) {
+    const semTitulo = titulo === "";
     document.querySelector(".blog-popup-fundo")?.remove();
     const fundo = document.createElement("div");
     fundo.className = "blog-popup-fundo";
     fundo.innerHTML = `
       <div class="blog-popup${grande ? " grande" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(titulo)}">
-        <div class="blog-popup-topo">
-          <h2>${escapeHtml(titulo)}</h2>
+        <div class="blog-popup-topo${semTitulo ? " sem-titulo" : ""}">
+          ${semTitulo ? "<span></span>" : `<h2>${escapeHtml(titulo)}</h2>`}
           <button type="button" class="blog-popup-x" aria-label="Fechar">×</button>
         </div>
         <div class="blog-popup-corpo">${corpoHtml}</div>
