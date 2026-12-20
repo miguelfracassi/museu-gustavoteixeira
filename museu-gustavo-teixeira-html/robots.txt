@@ -2,14 +2,36 @@ User-agent: *
 Allow: /
 Disallow: /bemvindo-funcionario
 Disallow: /painel-funcionario
+Disallow: /configuracoes
+Disallow: /sso
+Disallow: /rep
+Disallow: /acesso
 Disallow: /editar-historia
 Disallow: /editar-conteudos
+Disallow: /editar-popup
 Disallow: /registrar-exposicao
 Disallow: /registrar-atividade-cultural
 Disallow: /registrar-oficinas
 Disallow: /publicar-noticia
+Disallow: /publicar-livro
 Disallow: /excursoes-agendadas
 Disallow: /password-reset
 Disallow: /api/
+
+# Buscadores de IA (GEO): paginas publicas liberadas
+User-agent: GPTBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-User
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: CCBot
+Allow: /
 
 Sitemap: https://museugustavoteixeira.com.br/sitemap.xml

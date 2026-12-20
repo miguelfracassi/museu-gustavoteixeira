@@ -583,6 +583,24 @@ function chrome(content) {
   verificarPopups(popupsAtuais());
 }
 
+
+function atualizarMetaSeo(titulo, descricao, caminho, imagem, tipoLd, dadosLd) {
+  document.title = titulo;
+  const definir = (seletor, atributo, valor) => { let el = document.head.querySelector(seletor); if (!el) { el = document.createElement(seletor.startsWith("link") ? "link" : "meta"); document.head.appendChild(el); } el.setAttribute(atributo, valor); return el; };
+  definir('meta[name="description"]', "content", descricao);
+  definir('link[rel="canonical"]', "href", `https://museugustavoteixeira.com.br${caminho}`).setAttribute("rel", "canonical");
+  definir('meta[property="og:title"]', "content", titulo).setAttribute("property", "og:title");
+  definir('meta[property="og:description"]', "content", descricao).setAttribute("property", "og:description");
+  definir('meta[property="og:url"]', "content", `https://museugustavoteixeira.com.br${caminho}`).setAttribute("property", "og:url");
+  if (imagem) definir('meta[property="og:image"]', "content", imagem.startsWith("http") ? imagem : `https://museugustavoteixeira.com.br/${imagem.replace(/^\//, "")}`).setAttribute("property", "og:image");
+  document.getElementById("seo-jsonld")?.remove();
+  if (dadosLd) { const script = document.createElement("script"); script.type = "application/ld+json"; script.id = "seo-jsonld"; script.textContent = JSON.stringify(dadosLd); document.head.appendChild(script); }
+}
+function textoPuroSeo(html, limite = 160) {
+  const texto = String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return texto.length > limite ? `${texto.slice(0, limite - 1).trim()}…` : texto;
+}
+
 function cardImage(item, large = false) {
   if (item.image_url) return `<img class="card-image${large ? " large" : ""}" src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" />`;
   return `<div class="graphic-image${large ? " large" : ""}" aria-hidden="true"><div class="arches"><span></span><span></span><span></span></div><strong>${escapeHtml(item.title)}</strong><small>Museu Gustavo Teixeira</small></div>`;
@@ -794,7 +812,7 @@ async function renderDetail(type, refreshed = false) {
     chrome(`<section class="page-shell"><h1>Não encontrado</h1><p class="page-intro">Este conteúdo não foi encontrado ou ainda não foi publicado neste navegador.</p><a class="primary-button" href="${TYPES[type].path}">Voltar para ${TYPES[type].label}</a></section>`);
     return;
   }
-  document.title = `${item.title} | Museu Gustavo Teixeira`;
+  atualizarMetaSeo(`${item.title} | Museu Gustavo Teixeira`, textoPuroSeo(item.description) || `${item.title} no Museu Municipal Gustavo Teixeira, em São Pedro/SP.`, `/${TYPES[type].detail.replace(".html", "")}?slug=${encodeURIComponent(item.slug)}`, item.image_url, type, { "@context": "https://schema.org", "@type": type === "noticias" ? "NewsArticle" : type === "exposicoes" ? "ExhibitionEvent" : "Event", headline: item.title, name: item.title, description: textoPuroSeo(item.description, 300), image: item.image_url || undefined, startDate: item.starts_at || undefined, endDate: item.ends_at || undefined, datePublished: item.created_at || undefined, author: item.author ? { "@type": "Person", name: item.author } : undefined, location: { "@type": "Museum", name: "Museu Municipal Gustavo Teixeira", address: { "@type": "PostalAddress", streetAddress: "Rua Joaquim Teixeira de Toledo, 524 - Centro", addressLocality: "São Pedro", addressRegion: "SP", addressCountry: "BR" } }, isAccessibleForFree: true });
   const photos = Array.isArray(item.photos) ? item.photos.filter(Boolean) : [];
   chrome(`
     <article class="detail-shell${type !== "noticias" && expoIndisponivel(item) ? " expo-indisponivel" : ""}">
@@ -3441,7 +3459,7 @@ async function renderLivro(refreshed = false) {
     chrome(`<section class="page-shell"><h1>Não encontrado</h1><p class="page-intro">Este livro não foi encontrado nas Publicações.</p><a class="primary-button" href="publicacoes.html">Voltar para Publicações</a></section>`);
     return;
   }
-  document.title = `${livro.titulo} | Publicações do Museu Gustavo Teixeira`;
+  atualizarMetaSeo(`${livro.titulo} | Publicações do Museu Gustavo Teixeira`, textoPuroSeo(livro.descricao || livro.sobre) || `${livro.titulo}, livro da biblioteca digital do Museu Municipal Gustavo Teixeira.`, `/blib-digital/${encodeURIComponent(livro.slug)}`, livro.capa, "Book", { "@context": "https://schema.org", "@type": "Book", name: livro.titulo, description: textoPuroSeo(livro.descricao || livro.sobre, 300), image: livro.capa || undefined, datePublished: livro.ano || undefined, inLanguage: "pt-BR", publisher: { "@type": "Museum", name: "Museu Municipal Gustavo Teixeira" } });
   const minhaNota = Number(window.localStorage.getItem(`museu-gt:avaliacao:${livro.slug}`)) || 0;
   const publicado = livro.publicadoEm ? formatDate(livro.publicadoEm) : "";
   chrome(`
