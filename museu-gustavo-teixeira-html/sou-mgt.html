@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sou MGT | Museu Gustavo Teixeira</title>
+  <meta name="description" content="Sou MGT, em breve. Página em construção do Museu Municipal Gustavo Teixeira." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111;
+      color: #fff;
+      font-family: Rawline, Arial, Helvetica, sans-serif;
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+      position: relative;
+    }
+    body::before, body::after {
+      content: "";
+      position: absolute;
+      width: 60vmax;
+      height: 60vmax;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217,166,49,.35), transparent 65%);
+      pointer-events: none;
+    }
+    body::before { top: -30vmax; left: -20vmax; }
+    body::after { bottom: -30vmax; right: -20vmax; }
+    main { position: relative; z-index: 1; max-width: 720px; }
+    img.logo { width: min(240px, 60vw); margin-bottom: 36px; }
+    .selo {
+      display: inline-block;
+      background: #D9A631;
+      color: #111;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-size: 13px;
+      padding: 8px 18px;
+      margin-bottom: 22px;
+    }
+    h1 {
+      font-size: clamp(56px, 14vw, 120px);
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+    h1 span { color: #D9A631; }
+    p.aviso {
+      margin-top: 24px;
+      font-size: clamp(22px, 5vw, 36px);
+      font-weight: 600;
+    }
+    p.sub {
+      margin-top: 14px;
+      font-size: clamp(15px, 3.5vw, 19px);
+      color: rgba(255,255,255,.75);
+      line-height: 1.5;
+    }
+    a.voltar {
+      display: inline-block;
+      margin-top: 38px;
+      color: #111;
+      background: #D9A631;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 14px 30px;
+      font-size: 16px;
+    }
+    a.voltar:hover { background: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="images/logo-branca-transparente.png" alt="Museu Gustavo Teixeira" />
+    <div><span class="selo">Em breve</span></div>
+    <h1>Sou <span>MGT</span></h1>
+    <p class="aviso">Em construção</p>
+    <p class="sub">Estamos preparando essa novidade para você.<br />Volte logo para conferir.</p>
+    <a class="voltar" href="/">Voltar para o site</a>
+  </main>
+</body>
+</html>

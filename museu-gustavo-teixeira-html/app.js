@@ -410,6 +410,7 @@ function chrome(content) {
               <a href="atividades-culturais.html">Atividades Culturais</a>
               <a href="oficinas.html">Cursos e Oficinas</a>
               <a href="galeria-de-fotos.html">Galeria de Fotos</a>
+              <a href="/sou-mgt">Login</a>
             </div>
           </div>
         </nav>
@@ -460,6 +461,7 @@ function chrome(content) {
         <a href="publicacoes.html">Publicações</a>
         <a href="agendar.html">Agendamento de Visitas</a>
         <a href="contato.html">Contato</a>
+        <a href="/sou-mgt">Login</a>
       </nav>
       <div class="menu-hours" id="menuHours">
         <strong class="${status.open ? "is-open" : "is-closed"}">${status.label}</strong>
